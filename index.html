@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,141 +7,213 @@
 <title>AI Job Finder</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-:root{--bg:#0e1423;--panel:#1b263b;--panel2:#253650;--line:#394965;--text:#f4f6fb;--muted:#9eabc0;--green:#65dfa5;--yellow:#ffd166;--red:#ff8585;--accent:#45ce91}
+:root {
+ --bg:#0b111c; --panel:#121c2b; --panel2:#182538;
+ --line:#29384d; --text:#edf3fc; --muted:#8999b0;
+ --accent:#91a9df; --green:#65dfa5;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;line-height:1.45}
-header{padding:22px 16px;background:#18243a}
-header h1{margin:0;font-size:24px}
-header p{margin:6px 0 0;color:#aab6cb;font-size:14px}
-main{max-width:760px;margin:0 auto;padding:14px}
-.card{background:var(--panel);padding:16px;border-radius:14px;margin-bottom:14px}
-.card h3{margin:0 0 4px}
-label{display:block;margin:14px 0 4px;color:#b9c5d8;font-size:14px}
-input,select,textarea,button,.btn{width:100%;padding:12px;border-radius:10px;font-size:15px;font-family:inherit}
-input,select,textarea{background:#101b2d;color:var(--text);border:1px solid var(--line)}
-input[type=checkbox]{width:auto;margin-right:8px}
+body{margin:0;background:var(--bg);color:var(--text);
+ font-family:system-ui,Arial,sans-serif;line-height:1.5}
+header{padding:22px 18px;background:#111b2a;border-bottom:1px solid var(--line)}
+header h1{font-size:23px;margin:0}
+header p{font-size:13px;color:var(--muted);margin:4px 0 0}
+main{max-width:760px;margin:auto;padding:14px}
+.card{background:var(--panel);border:1px solid var(--line);
+ border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 12px}
+h3{font-size:15px;margin:0 0 8px}
+.note{font-size:12px;color:var(--muted)}
+.section{margin-top:20px}
+.section-title{font-size:12px;color:var(--muted);
+ text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;
+ background:#0d1725;color:var(--text);border:1px solid var(--line);
+ font:inherit}
+input[type=file]{font-size:13px}
 input[type=range]{padding:0}
-textarea{min-height:170px;resize:vertical}
-button{background:var(--accent);color:#07180f;font-weight:700;border:0;margin-top:12px;cursor:pointer}
-button.secondary{background:#2b3b56;color:#f1f5ff}
-.btn{display:block;text-decoration:none;color:#70dbac;background:#273953;text-align:center;margin-top:8px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:520px){.row{grid-template-columns:1fr}}
-.check{display:flex;align-items:center;margin:12px 0 0;color:#b9c5d8;font-size:14px}
-.note{font-size:12.5px;color:var(--muted)}
-.small{font-size:13px;margin:10px 0 2px}
-.tag{display:inline-block;background:#34435d;padding:5px 9px;border-radius:20px;margin:3px 3px 0 0;font-size:12px}
-.green{color:var(--green)}.yellow{color:var(--yellow)}.red{color:var(--red)}
-.score{font-size:34px;font-weight:800}
-hr{border:0;border-top:1px solid #34445e;margin:16px 0}
-.job{background:var(--panel2);padding:13px;border-radius:12px;margin-top:10px}
-.jobtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.badge{font-weight:800;font-size:18px;white-space:nowrap}
-details{margin-top:8px}
-summary{cursor:pointer;color:#b9c5d8;font-size:13px}
+textarea{min-height:150px}
+label{display:block;font-size:13px;color:#bdc9da;margin:12px 0 5px}
+button{font:inherit;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:22px;
+ padding:8px 12px;background:transparent;color:#bdc9da;font-size:13px}
+.chip.active{background:#293954;border-color:#849bc8;color:white}
+.chip:focus{outline:2px solid var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.primary{width:100%;padding:13px;border:0;border-radius:11px;
+ background:#9bb1e5;color:#101a2b;font-weight:700;margin-top:14px}
+.secondary{width:100%;padding:12px;border:1px solid var(--line);
+ border-radius:10px;background:#26364d;color:white;margin-top:12px}
+.tag{display:inline-block;background:#293954;padding:5px 9px;
+ border-radius:20px;margin:3px;font-size:12px}
+.job{background:var(--panel2);border:1px solid var(--line);
+ padding:14px;border-radius:13px;margin-top:10px}
+.jobtop{display:flex;justify-content:space-between;gap:10px}
+.badge{font-size:18px;font-weight:800}
+.btn{display:block;text-align:center;text-decoration:none;
+ background:#293954;color:#b8d0ff;padding:11px;border-radius:9px;margin-top:10px}
+.green{color:var(--green)}.yellow{color:#ffd166}.red{color:#ff8585}
+.score{font-size:32px;font-weight:800}
+hr{border:0;border-top:1px solid var(--line);margin:15px 0}
+details{margin-top:9px}
+summary{font-size:13px;color:#bdc9da;cursor:pointer}
 #profile{display:none}
+.legacy{display:none}
+@media(max-width:520px){.row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
 <header>
-<h1>AI Job Finder</h1>
-<p>Your CV, your filters, ranked jobs. Nothing is preset.</p>
+ <h1>AI Job Finder</h1>
+ <p>Find jobs that match your CV and career profile</p>
 </header>
 
 <main>
 
 <div class="card">
-<h3>1. Upload your CV</h3>
-<input type="file" id="cv" accept=".pdf,.txt">
-<p id="cvstatus" class="note">PDF or TXT. Your CV is read in this browser and is not uploaded anywhere.</p>
-
-<div id="profile">
-<hr>
-<label for="myyears">Your experience (years), taken from your CV</label>
-<input id="myyears" type="number" min="0" max="50" step="1" placeholder="not detected">
-<p id="yearsnote" class="note"></p>
-<label>Terms found most often in your CV</label>
-<div id="cvterms"></div>
-</div>
-</div>
-
-<div class="card">
-<h3>2. Filters</h3>
-<p class="note">All filters start empty. Leave a filter blank to ignore it.</p>
-
-<label for="f_kw">Job keywords (separate several with commas)</label>
-<input id="f_kw" placeholder="e.g. order management, procurement">
-
-<label for="f_loc">Location contains</label>
-<input id="f_loc" placeholder="e.g. Chennai, India, Remote">
-<label class="check"><input type="checkbox" id="f_world">Also show worldwide / anywhere remote jobs</label>
-
-<div class="row">
-<div>
-<label for="f_source">Source</label>
-<select id="f_source"><option value="">Any source</option></select>
-</div>
-<div>
-<label for="f_days">Posted within</label>
-<select id="f_days">
-<option value="">Any time</option>
-<option value="1">Last 24 hours</option>
-<option value="3">Last 3 days</option>
-<option value="7">Last 7 days</option>
-<option value="14">Last 14 days</option>
-<option value="30">Last 30 days</option>
-</select>
-</div>
-</div>
-
-<label for="f_min">Minimum match: <span id="f_min_val">0%</span></label>
-<input type="range" id="f_min" min="0" max="100" step="5" value="0">
-
-<label class="check"><input type="checkbox" id="f_hide">Hide jobs that ask for more experience than I have</label>
-
-<label for="f_sort">Sort by</label>
-<select id="f_sort">
-<option value="score">Best match</option>
-<option value="date">Newest</option>
-</select>
-
-<button class="secondary" id="searchbtn" type="button">Search on job sites with these filters</button>
-<div id="searchlinks"></div>
+ <h2>Upload your CV</h2>
+ <input type="file" id="cv" accept=".pdf,.txt">
+ <p id="cvstatus" class="note">PDF or TXT. Your CV stays in this browser.</p>
+ <div id="profile">
+  <hr>
+  <label for="myyears">Your experience (years)</label>
+  <input id="myyears" type="number" min="0" max="50">
+  <p id="yearsnote" class="note"></p>
+  <p class="section-title">Skills found in your CV</p>
+  <div id="cvterms"></div>
+ </div>
 </div>
 
 <div class="card">
-<h3>Jobs ranked against your CV</h3>
-<p id="jobmeta" class="note"></p>
-<div id="joblist"><p class="note">Loading jobs...</p></div>
+ <h2>Edit your search</h2>
+
+ <div class="section">
+  <div class="section-title">Job titles</div>
+  <div class="chips">
+   <button class="chip active" type="button">Assistant Manager — Order Management & Supply Chain Operations</button>
+   <button class="chip active" type="button">Operations Head — Supply Chain</button>
+   <button class="chip active" type="button">Engineer — Production Planning & Supply Chain Control</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">Work mode</div>
+  <div class="chips">
+   <button class="chip" type="button">Any work mode</button>
+   <button class="chip" type="button">On-site</button>
+   <button class="chip active" type="button">Hybrid</button>
+   <button class="chip active" type="button">Remote</button>
+  </div>
+  <p class="note">Work mode filters will be connected in the next step.</p>
+ </div>
+
+ <div class="section">
+  <div class="section-title">Locations</div>
+  <div class="chips">
+   <button class="chip active" type="button">Anywhere in India</button>
+   <button class="chip active" type="button">Chennai</button>
+   <button class="chip active" type="button">Bengaluru</button>
+   <button class="chip active" type="button">Kochi</button>
+   <button class="chip active" type="button">Coimbatore</button>
+   <button class="chip active" type="button">Puducherry</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">Seniority level</div>
+  <div class="chips">
+   <button class="chip" type="button">Internship</button>
+   <button class="chip" type="button">Entry Level</button>
+   <button class="chip" type="button">Associate</button>
+   <button class="chip active" type="button">Mid-Senior Level</button>
+   <button class="chip" type="button">Director</button>
+   <button class="chip" type="button">Executive</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">Employment type</div>
+  <div class="chips">
+   <button class="chip active" type="button">Full-time</button>
+   <button class="chip" type="button">Part-time</button>
+   <button class="chip" type="button">Contract</button>
+   <button class="chip" type="button">Internship</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">Open to</div>
+  <div class="chips">
+   <button class="chip" type="button">Relocation</button>
+   <button class="chip" type="button">Startups</button>
+  </div>
+ </div>
+
+ <div class="section">
+  <div class="section-title">Additional filters</div>
+  <label for="f_kw">Job keywords</label>
+  <input id="f_kw" placeholder="Order management, procurement, planning">
+  <label for="f_loc">Location search</label>
+  <input id="f_loc" placeholder="Chennai, India, Remote">
+  <label for="f_source">Job source</label>
+  <select id="f_source"><option value="">Any source</option></select>
+  <label for="f_days">Posted within</label>
+  <select id="f_days">
+   <option value="">Any time</option>
+   <option value="1">Last 24 hours</option>
+   <option value="3">Last 3 days</option>
+   <option value="7">Last 7 days</option>
+   <option value="14">Last 14 days</option>
+   <option value="30">Last 30 days</option>
+  </select>
+  <label for="f_min">Minimum match: <span id="f_min_val">0%</span></label>
+  <input type="range" id="f_min" min="0" max="100" step="5" value="0">
+  <label><input type="checkbox" id="f_world"> Include worldwide remote jobs</label>
+  <label><input type="checkbox" id="f_hide"> Hide jobs requiring more experience</label>
+  <label for="f_sort">Sort jobs</label>
+  <select id="f_sort">
+   <option value="score">Best match</option>
+   <option value="date">Newest</option>
+  </select>
+ </div>
+
+ <button class="primary" id="searchbtn" type="button">Search jobs</button>
+ <div id="searchlinks"></div>
 </div>
 
 <div class="card">
-<h3>3. Check one specific job</h3>
-<p class="note">Paste any job description to see how your CV matches it.</p>
+ <h2>Top matching jobs</h2>
+ <p id="jobmeta" class="note"></p>
+ <div id="joblist"><p class="note">Loading jobs...</p></div>
+</div>
 
-<label for="title">Job title</label>
-<input id="title" placeholder="Job title">
-
-<label for="company">Company (optional)</label>
-<input id="company" placeholder="Company name">
-
-<label for="years">Experience the job asks for (optional)</label>
-<input id="years" type="number" min="0" max="50" placeholder="Leave blank to detect from the description">
-
-<label for="jd">Job description</label>
-<textarea id="jd" placeholder="Paste the full job description here..."></textarea>
-
-<button id="analyzebtn" type="button">Analyze job match</button>
+<div class="card">
+ <h2>Analyze a specific job</h2>
+ <p class="note">Paste a job description to check its match with your CV.</p>
+ <label for="title">Job title</label>
+ <input id="title" placeholder="Job title">
+ <label for="company">Company</label>
+ <input id="company" placeholder="Company name">
+ <label for="years">Experience required</label>
+ <input id="years" type="number" min="0" max="50" placeholder="Optional">
+ <label for="jd">Job description</label>
+ <textarea id="jd" placeholder="Paste job description here..."></textarea>
+ <button class="primary" id="analyzebtn" type="button">Analyze job match</button>
 </div>
 
 <div id="report"></div>
+<p class="note">Match scores are keyword-based estimates, not a recruiter's decision.</p>
 
-<p class="note">Scores are keyword-based estimates calculated from your CV and the job text. They are not a recruiter's decision.</p>
+<div class="legacy">
+ <input id="f_world" type="checkbox">
+</div>
 
 </main>
 
 <script src="matcher.js"></script>
 <script src="app.js"></script>
 </body>
-</html>
+  </html>
+  
