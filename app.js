@@ -94,7 +94,7 @@
         feed.updated = typeof d.updated_at === "string" ? d.updated_at : "";
         feed.jobs = d.jobs.filter(function (j) {
           return j && typeof j === "object" && typeof j.title === "string" && j.title.trim() &&
-            typeof j.url === "string" && /^https?:\\/\\//i.test(j.url);
+            typeof j.url === "string" && /^https?:\/\//i.test(j.url);
         }).map(function (j) {
           var text = toText(typeof j.description === "string" ? j.description : "");
           return {
