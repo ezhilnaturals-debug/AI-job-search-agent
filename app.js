@@ -6,6 +6,9 @@
   var cv = null;
   var feed = { jobs: [], updated: "" };
   var pageSize = 25, shown = pageSize;
+  var MAX_CV_BYTES = 5 * 1024 * 1024;
+  var MAX_CV_PAGES = 40;
+  var MAX_CV_TEXT_CHARS = 500000;
 
   if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -31,35 +34,41 @@
 
   /* ---------- 1. CV upload ---------- */
   $("cv").addEventListener("change", async function () {
-    var file = this.files[0];
+    var file = this.files && this.files[0];
     if (!file) return;
     var status = $("cvstatus");
     status.textContent = "Reading CV...";
+    cv = null;
     try {
+      if (!file.size || file.size > MAX_CV_BYTES) throw new Error("Choose a non-empty CV smaller than 5 MB.");
       var name = file.name.toLowerCase(), text = "";
       if (name.endsWith(".txt")) {
         text = await file.text();
       } else if (name.endsWith(".pdf")) {
-        if (!window.pdfjsLib) throw new Error("PDF reader not loaded");
-        var pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        if (!window.pdfjsLib) throw new Error("The PDF reader could not be loaded. Refresh and try again.");
+        var pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+        if (pdf.numPages > MAX_CV_PAGES) throw new Error("This PDF has more than " + MAX_CV_PAGES + " pages.");
+        var pages = [];
         for (var i = 1; i <= pdf.numPages; i++) {
           var page = await pdf.getPage(i);
           var content = await page.getTextContent();
-          text += content.items.map(function (x) { return x.str; }).join(" ") + "\n";
+          pages.push(content.items.map(function (x) { return x.str; }).join(" "));
         }
+        text = pages.join("\n");
       } else {
-        throw new Error("Unsupported file");
+        throw new Error("Unsupported file type. Upload a PDF or TXT file.");
       }
-      if (text.trim().length < 100) throw new Error("No readable text");
+      if (text.length > MAX_CV_TEXT_CHARS) throw new Error("The extracted CV text is too long to process safely.");
+      if (text.trim().length < 100) throw new Error("No readable text found. Scanned PDFs are not supported yet.");
       cv = Matcher.buildCv(text);
-      status.textContent = "CV loaded (" + text.length + " characters read).";
+      status.textContent = "CV loaded (" + text.length + " characters). Your CV remains in this browser.";
       showProfile();
       scoreAll();
       renderJobs();
     } catch (e) {
       cv = null;
       $("profile").style.display = "none";
-      status.textContent = "Could not read this CV. Use a text-based PDF (not a scan) or a TXT file.";
+      status.textContent = "Could not read this CV: " + (e && e.message ? e.message : "Please use a text-based PDF or TXT file.");
       renderJobs();
     }
   });
@@ -81,12 +90,19 @@
     fetch("jobs.json", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
-        feed.updated = d.updated_at || "";
-        feed.jobs = (d.jobs || []).map(function (j) {
-          var text = toText(j.description);
+        if (!d || typeof d !== "object" || !Array.isArray(d.jobs)) throw new Error("Invalid job feed format");
+        feed.updated = typeof d.updated_at === "string" ? d.updated_at : "";
+        feed.jobs = d.jobs.filter(function (j) {
+          return j && typeof j === "object" && typeof j.title === "string" && j.title.trim() &&
+            typeof j.url === "string" && /^https?:\\/\\//i.test(j.url);
+        }).map(function (j) {
+          var text = toText(typeof j.description === "string" ? j.description : "");
           return {
-            title: j.title || "", company: j.company || "", location: j.location || "",
-            date: j.date || "", url: j.url || "", source: j.source || "", tags: j.tags || [],
+            title: j.title.trim(), company: typeof j.company === "string" ? j.company : "",
+            location: typeof j.location === "string" ? j.location : "",
+            date: typeof j.date === "string" ? j.date : "", url: j.url,
+            source: typeof j.source === "string" ? j.source : "",
+            tags: Array.isArray(j.tags) ? j.tags.filter(function (tag) { return typeof tag === "string"; }) : [],
             text: text, req: Matcher.requiredYears(text), a: null, score: 0
           };
         });
