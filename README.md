@@ -63,3 +63,31 @@ See `docs/phase-1-stabilization.md` for the stabilization scope.
 
 ## License
 No license is currently declared. Add an explicit license before accepting external contributions or distributing the project.
+
+## Backend API and PostgreSQL (Phase 2–3)
+
+Install the backend dependencies:
+```bash
+python -m pip install -r requirements.txt
+```
+
+Run the read-only API with the existing JSON feed:
+```bash
+uvicorn backend.app.main:app --reload
+```
+Open http://127.0.0.1:8000/docs. Without `DATABASE_URL`, the API continues to read `jobs.json`.
+
+### Configure PostgreSQL
+
+Set `DATABASE_URL` to a PostgreSQL connection string, for example:
+```text
+postgresql+psycopg://app_user:replace-this-password@localhost:5432/ai_job_search_agent
+```
+Do not commit real credentials. Create the database and role using your PostgreSQL administrator, then run:
+```bash
+alembic upgrade head
+python -m backend.scripts.import_jobs
+uvicorn backend.app.main:app --reload
+```
+
+The importer is safe to rerun: it upserts records by their application URL. With `DATABASE_URL` set, `GET /api/v1/jobs` reads from PostgreSQL; without it, the API falls back to `jobs.json`. This keeps local development and the current frontend workflow usable while the database is introduced. Back up the database before applying migrations in a production environment.

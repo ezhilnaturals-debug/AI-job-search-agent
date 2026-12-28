@@ -57,6 +57,24 @@ class JobPage(BaseModel):
     jobs: list[Job]
 
 
+def read_database() -> tuple[list[Job], Optional[str]]:
+    """Read persisted jobs when DATABASE_URL is configured."""
+    from sqlalchemy import select
+    from backend.app.db import get_session_factory
+    from backend.app.models import JobListing
+    from backend.app.repository import job_to_dict
+
+    factory = get_session_factory()
+    if factory is None:
+        raise HTTPException(status_code=503, detail="Database is not configured")
+    try:
+        with factory() as session:
+            records = session.scalars(select(JobListing)).all()
+            return [Job.model_validate(job_to_dict(record)) for record in records], None
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Job database is unavailable") from exc
+
+
 def read_feed() -> tuple[list[Job], Optional[str]]:
     """Load and validate the generated feed; report service errors clearly."""
     try:
@@ -95,7 +113,7 @@ def list_jobs(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
 ):
-    jobs, updated_at = read_feed()
+    jobs, updated_at = read_database() if os.getenv("DATABASE_URL") else read_feed()
     if q:
         needle = q.casefold()
         jobs = [

@@ -1,0 +1,7 @@
+Alembic migrations for the AI Job Search Agent database.
+
+Set DATABASE_URL before running:
+    alembic upgrade head
+    alembic downgrade -1
+
+The initial migration creates the job_listings table. Use reviewed migrations rather than create_all in production.
