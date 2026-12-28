@@ -15,3 +15,7 @@ services:
         sync: false
       - key: ADZUNA_APP_KEY
         sync: false
+      - key: GREENHOUSE_BOARD_TOKENS
+        sync: false
+      - key: LEVER_SITE_NAMES
+        sync: false
