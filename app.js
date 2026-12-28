@@ -28,8 +28,20 @@
     return list.slice(0, max || 30).map(function (s) { return "<span class='tag " + (cls || "") + "'>" + esc(s) + "</span>"; }).join("");
   }
   function myYears() {
+    var yearsInput = $("f_exp_years");
+    var monthsInput = $("f_exp_months");
+    var hasManualExperience = (yearsInput && yearsInput.value !== "") || (monthsInput && monthsInput.value !== "");
+    if (hasManualExperience) {
+      var years = Math.max(0, Math.min(50, parseInt(yearsInput.value, 10) || 0));
+      var months = Math.max(0, Math.min(11, parseInt(monthsInput.value, 10) || 0));
+      return years + months / 12;
+    }
     var v = parseFloat($("myyears").value);
     return v > 0 ? v : 0;
+  }
+  function selectedWorkMode() {
+    var selected = document.querySelector('input[name="f_mode"]:checked');
+    return selected ? selected.value : "";
   }
 
   /* ---------- 1. CV upload ---------- */
@@ -111,11 +123,6 @@
             text: text, req: Matcher.requiredYears(text), a: null, score: 0
           };
         });
-        var sources = {};
-        feed.jobs.forEach(function (j) { if (j.source) sources[j.source] = 1; });
-        $("f_source").innerHTML = "<option value=''>All sources (default)</option>" +
-          "<optgroup label='Search a job board'><option value='board:linkedin'>LinkedIn</option><option value='board:naukri'>Naukri</option><option value='board:indeed'>Indeed</option><option value='board:google'>Google Jobs</option><option value='board:timesjobs'>TimesJobs</option><option value='board:shine'>Shine</option><option value='board:foundit'>Foundit</option><option value='board:glassdoor'>Glassdoor</option><option value='board:internshala'>Internshala</option><option value='board:freshersworld'>Freshersworld</option><option value='board:iimjobs'>iimjobs</option><option value='board:apna'>Apna</option></optgroup>" +
-          "<optgroup label='Filter collected listings'>" + Object.keys(sources).sort().map(function (s) { return "<option value='feed:" + esc(s) + "'>" + esc(s) + "</option>"; }).join("") + "</optgroup>";
         if (cv) scoreAll();
         renderJobs();
       })
@@ -141,8 +148,9 @@
       kw: $("f_kw").value.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean),
       role: $("f_role").value.trim().toLowerCase(),
       loc: $("f_loc").value.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean),
-      mode: $("f_mode").value,
-      source: $("f_source").value,
+      mode: selectedWorkMode(),
+      experience: myYears(),
+      experienceSet: ($("f_exp_years").value !== "" || $("f_exp_months").value !== "") || parseFloat($("myyears").value) > 0,
       days: parseInt($("f_days").value, 10) || 0,
       min: parseInt($("f_min").value, 10) || 0,
       hide: $("f_hide").checked,
@@ -167,7 +175,7 @@
       if (f.mode === "hybrid" && !isHybrid) return false;
       if (f.mode === "onsite" && !(isOnsite || (!isRemote && !isHybrid && j.location))) return false;
     }
-    if (f.source && f.source.indexOf("feed:") === 0 && j.source !== f.source.slice(5)) return false;
+    if (f.experienceSet && j.req && j.req > f.experience) return false;
     if (f.days) {
       var t = Date.parse(j.date);
       if (!t || (Date.now() - t) / 86400000 > f.days) return false;
@@ -246,7 +254,8 @@
   }
 
   ["f_kw", "f_role", "f_loc"].forEach(function (id) { $(id).addEventListener("input", function () { shown = pageSize; renderJobs(); }); });
-  ["f_mode", "f_source", "f_days", "f_hide", "f_sort"].forEach(function (id) { $(id).addEventListener("change", function () { shown = pageSize; renderJobs(); }); });
+  document.querySelectorAll('input[name="f_mode"]').forEach(function (input) { input.addEventListener("change", function () { shown = pageSize; renderJobs(); }); });
+  ["f_exp_years", "f_exp_months", "f_days", "f_hide", "f_sort"].forEach(function (id) { $(id).addEventListener("input", function () { shown = pageSize; renderJobs(); }); });
   $("f_min").addEventListener("input", function () { $("f_min_val").textContent = this.value === "0" ? "No minimum" : this.value + "%"; shown = pageSize; renderJobs(); });
   $("myyears").addEventListener("input", function () { if (cv) { rescore(); renderJobs(); } });
 
@@ -276,7 +285,7 @@
         var params = new URLSearchParams();
         if (kw) params.set("q", kw);
         if (loc) params.set("location", loc);
-        if ($("f_mode").value) params.set("work_mode", $("f_mode").value);
+        if (selectedWorkMode()) params.set("work_mode", selectedWorkMode());
         var response = await fetch(apiBase + "/api/v1/search?" + params.toString(), {headers: {"Accept":"application/json"}});
         if (!response.ok) throw new Error("Live search service returned " + response.status);
         var data = await response.json();
@@ -327,8 +336,6 @@
       ["iimjobs", "board:iimjobs", "https://www.iimjobs.com/"],
       ["Apna", "board:apna", "https://apna.co/jobs"]
     ];
-    var selectedBoard = $("f_source").value;
-    if (selectedBoard.indexOf("board:") === 0) links = links.filter(function (l) { return l[1] === selectedBoard; });
     $("searchlinks").innerHTML = "<p class='note'>" + status + " External job-board searches open on the selected provider; results are not imported into this portal.</p>" +
       links.map(function (l) { return "<a class='btn' href='" + l[2] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " jobs \u2197</a>"; }).join("");
     $("searchbtn").disabled = false;

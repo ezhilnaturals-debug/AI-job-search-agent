@@ -110,9 +110,6 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
   <input id="f_kw" placeholder="Enter your own keywords (optional)">
   <label for="f_loc">Location search</label>
   <input id="f_loc" placeholder="Enter one or more locations (optional)">
-  <label for="f_source">Job source</label>
-  <select id="f_source"><option value="">All sources (default)</option></select>
-  <p class="note">All available sources are included unless you choose a specific source. Some job boards open as external searches; their listings are not automatically imported.</p>
   <label for="f_days">Posted within</label>
   <select id="f_days">
    <option value="">Any time</option>
@@ -124,8 +121,18 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
   </select>
   <label for="f_min">Optional minimum match: <span id="f_min_val">No minimum</span></label>
   <input type="range" id="f_min" min="0" max="100" step="5" value="0">
-  <label for="f_mode">Work mode</label>
-  <select id="f_mode"><option value="" selected>No preference — include all work modes</option><option value="remote">Remote only</option><option value="hybrid">Hybrid only</option><option value="onsite">On-site only</option></select>
+  <label>Work mode</label>
+  <div class="chips" role="radiogroup" aria-label="Work mode">
+   <label class="chip"><input type="radio" name="f_mode" value="" checked> All work modes</label>
+   <label class="chip"><input type="radio" name="f_mode" value="hybrid"> Hybrid</label>
+   <label class="chip"><input type="radio" name="f_mode" value="onsite"> On-site</label>
+   <label class="chip"><input type="radio" name="f_mode" value="remote"> Remote</label>
+  </div>
+  <div class="row">
+   <div><label for="f_exp_years">Experience (years)</label><input id="f_exp_years" type="number" min="0" max="50" step="1" placeholder="Years"></div>
+   <div><label for="f_exp_months">Experience (months)</label><input id="f_exp_months" type="number" min="0" max="11" step="1" placeholder="0–11 months"></div>
+  </div>
+  <p class="note">Enter your total experience. If left blank, experience detected from your CV is used when available.</p>
   <label><input type="checkbox" id="f_hide"> Hide jobs requiring more experience</label>
   <label for="f_sort">Sort jobs</label>
   <select id="f_sort">
