@@ -16,7 +16,8 @@ A browser-based CV and job-matching prototype that collects public job listings 
 - Refresh the job feed through GitHub Actions.
 - Search live provider APIs using CV-derived terms and user-entered role, keyword and location filters through the FastAPI service.
 - Query Jobicy and Remotive public remote-job APIs; optionally query India Jooble and Adzuna when the operator configures their API credentials.
-- Keep external job-board links as a fallback; live provider coverage depends on each provider, its geography and its API limits.
+- Include all available sources by default, with optional source filters; live provider coverage depends on each provider, its geography and its API limits.
+- Show a consistent **Apply Now** action on collected job cards. For current external-provider listings, it opens the original employer/job-provider application page; genuine in-portal submission is reserved for future authorized employer/ATS integrations.
 
 ## Current architecture
 ```text
