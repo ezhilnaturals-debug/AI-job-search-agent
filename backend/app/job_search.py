@@ -116,6 +116,64 @@ def search_adzuna(query, location, fetcher=_request):
     return result
 
 
+
+def _configured_names(env_name):
+    """Read comma-separated, operator-authorized ATS board/site identifiers."""
+    return [value.strip() for value in os.getenv(env_name, "").split(",")
+            if value.strip() and len(value.strip()) <= 120]
+
+
+def search_greenhouse(query, location, fetcher=_request):
+    """Search public jobs from explicitly configured Greenhouse job boards."""
+    result = []
+    for board in _configured_names("GREENHOUSE_BOARD_TOKENS")[:20]:
+        url = "https://boards-api.greenhouse.io/v1/boards/" + urllib.parse.quote(board, safe="") + "/jobs?content=true"
+        data = fetcher(url)
+        rows = data.get("jobs", []) if isinstance(data, dict) else []
+        for x in rows:
+            loc = x.get("location") or {}
+            location_text = loc.get("name", "") if isinstance(loc, dict) else str(loc)
+            employment = x.get("employment_type") or {}
+            item = _job(x.get("title"), board, location_text, x.get("content") or "",
+                        x.get("absolute_url"), "Greenhouse", "", x.get("updated_at") or x.get("first_published"),
+                        "", [], employment.get("name", "") if isinstance(employment, dict) else "")
+            if item:
+                result.append(item)
+    return result
+
+
+def search_lever(query, location, fetcher=_request):
+    """Search public jobs from explicitly configured Lever posting sites."""
+    result = []
+    for site in _configured_names("LEVER_SITE_NAMES")[:20]:
+        url = "https://api.lever.co/v0/postings/" + urllib.parse.quote(site, safe="") + "?mode=json"
+        rows = fetcher(url)
+        if not isinstance(rows, list):
+            continue
+        for x in rows:
+            categories = x.get("categories") or {}
+            loc = categories.get("location", "") if isinstance(categories, dict) else ""
+            description = x.get("descriptionPlain") or x.get("description") or ""
+            created = x.get("createdAt")
+            if isinstance(created, (int, float)):
+                from datetime import datetime, timezone
+                created = datetime.fromtimestamp(created / 1000, tz=timezone.utc).isoformat()
+            item = _job(x.get("text"), site, loc, description,
+                        x.get("hostedUrl") or x.get("applyUrl"), "Lever", "", created, "",
+                        [], categories.get("commitment", "") if isinstance(categories, dict) else "")
+            if item:
+                result.append(item)
+    return result
+
+
+def _matches_query(item, query, location):
+    haystack = " ".join((item.get("title", ""), item.get("company", ""),
+                         item.get("description", ""), item.get("location", ""),
+                         " ".join(item.get("tags", [])))).casefold()
+    terms = [term.casefold() for term in (query, location) if term]
+    return all(term in haystack for term in terms)
+
+
 def search_jobs(query="", location="", work_mode="", fetcher=_request):
     """Query live providers independently; return partial results if one fails."""
     providers = [
@@ -123,11 +181,15 @@ def search_jobs(query="", location="", work_mode="", fetcher=_request):
         ("Remotive", lambda: search_remotive(query, location, fetcher)),
         ("Jooble", lambda: search_jooble(query, location, fetcher)),
         ("Adzuna", lambda: search_adzuna(query, location, fetcher)),
+        ("Greenhouse", lambda: search_greenhouse(query, location, fetcher)),
+        ("Lever", lambda: search_lever(query, location, fetcher)),
     ]
     jobs, errors, seen = [], [], set()
     for name, call in providers:
         try:
             rows = call()
+            if name in ("Greenhouse", "Lever"):
+                rows = [item for item in rows if _matches_query(item, query, location)]
             for item in rows:
                 key = item["url"].split("?")[0].rstrip("/")
                 if key not in seen:
@@ -141,4 +203,6 @@ def search_jobs(query="", location="", work_mode="", fetcher=_request):
     return {"total": len(jobs), "jobs": jobs[:100], "provider_errors": errors,
             "providers_configured": ["Jobicy", "Remotive"] +
                 (["Jooble"] if os.getenv("JOOBLE_API_KEY") else []) +
-                (["Adzuna"] if os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY") else [])}
+                (["Adzuna"] if os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY") else []) +
+                (["Greenhouse"] if _configured_names("GREENHOUSE_BOARD_TOKENS") else []) +
+                (["Lever"] if _configured_names("LEVER_SITE_NAMES") else [])}
