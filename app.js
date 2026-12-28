@@ -103,6 +103,11 @@
             date: typeof j.date === "string" ? j.date : "", url: j.url,
             source: typeof j.source === "string" ? j.source : "",
             tags: Array.isArray(j.tags) ? j.tags.filter(function (tag) { return typeof tag === "string"; }) : [],
+            salary: typeof j.salary === "string" ? j.salary : "",
+            employmentType: typeof j.employment_type === "string" ? j.employment_type : (typeof j.job_type === "string" ? j.job_type : ""),
+            seniority: typeof j.seniority === "string" ? j.seniority : "",
+            workMode: typeof j.work_mode === "string" ? j.work_mode : "",
+            jobId: typeof j.job_id === "string" || typeof j.job_id === "number" ? String(j.job_id) : "",
             text: text, req: Matcher.requiredYears(text), a: null, score: 0
           };
         });
@@ -207,15 +212,31 @@
       var v = Matcher.verdict(j.score);
       var meta = [j.company, j.location, j.source, j.date ? new Date(j.date).toLocaleDateString() : ""].filter(Boolean).map(esc).join(" \u2022 ");
       var safeUrl = /^https?:\/\//i.test(j.url) ? j.url : "#";
-      return "<div class='job'>" +
+      var facts = [
+        ["Salary", j.salary],
+        ["Experience", j.req ? j.req + "+ years (estimated from description)" : "Not provided"],
+        ["Employment", j.employmentType],
+        ["Work mode", j.workMode],
+        ["Seniority", j.seniority],
+        ["Job ID", j.jobId]
+      ];
+      var factHtml = facts.filter(function (x) { return !!x[1]; }).map(function (x) {
+        return "<div class='job-fact'><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>";
+      }).join("");
+      var excerpt = j.text ? "<details class='job-description'><summary>View job description</summary><p>" + esc(j.text.slice(0, 1800)) + (j.text.length > 1800 ? "…" : "") + "</p></details>" : "";
+      return "<article class='job'>" +
         "<div class='jobtop'><div><b>" + esc(j.title) + "</b><div class='note'>" + meta + "</div></div>" +
-        "<div class='badge " + v.cls + "'>" + j.score + "%</div></div>" +
-        (j.req ? "<div class='note'>Asks for about " + j.req + "+ years experience</div>" : "") +
-        "<details><summary>Why this score</summary>" +
-        (j.a.matched.length ? "<p class='green small'>In your CV</p>" + chips(j.a.matched, "", 20) : "") +
-        (j.a.missing.length ? "<p class='yellow small'>Not found in your CV</p>" + chips(j.a.missing, "", 20) : "") +
+        "<div class='badge " + v.cls + "'>" + j.score + "%<small> match</small></div></div>" +
+        "<div class='job-facts'>" + factHtml + "</div>" +
+        (j.tags.length ? "<p class='small'><b>Key skills / tags</b></p><div class='chips'>" + chips(j.tags, "", 12) + "</div>" : "") +
+        (j.req ? "<p class='note'>Experience requirement estimated from the description: " + j.req + "+ years. Please verify with the employer.</p>" : "") +
+        excerpt +
+        "<details class='match-details'><summary>Why this match?</summary>" +
+        (j.a.matched.length ? "<p class='green small'>Skills / terms found in your CV</p>" + chips(j.a.matched, "", 24) : "<p class='note'>No direct skill terms were detected.</p>") +
+        (j.a.missing.length ? "<p class='yellow small'>Potential gaps to review</p>" + chips(j.a.missing, "", 24) : "<p class='green small'>No major keyword gaps detected.</p>") +
         "</details>" +
-        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer'>Open job \u2197</a></div>";
+        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer'>View original listing & apply \\u2197</a>" +
+        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". Application opens the original listing.</p></article>";
     }).join("");
     if (list.length > shown) html += "<button class='secondary' id='more'>Show more (" + (list.length - shown) + " left)</button>";
     box.innerHTML = html;
