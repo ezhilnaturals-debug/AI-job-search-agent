@@ -167,6 +167,19 @@
     return true;
   }
 
+  function externalSearchLinks(keyword, location) {
+    if (!keyword) return "";
+    var q = encodeURIComponent, query = keyword + " jobs" + (location ? " " + location : "");
+    var links = [
+      ["LinkedIn", "https://www.linkedin.com/jobs/search/?keywords=" + q(keyword) + (location ? "&location=" + q(location) : "")],
+      ["Indeed", "https://www.indeed.com/jobs?q=" + q(keyword) + (location ? "&l=" + q(location) : "")],
+      ["Google Jobs", "https://www.google.com/search?q=" + q(query)],
+      ["Glassdoor", "https://www.glassdoor.com/Job/jobs.htm?sc.keyword=" + q(keyword) + (location ? "&locT=C&locKeyword=" + q(location) : "")]
+    ];
+    return "<p class='note'>No listing in the current feed passed your filters. Search these wider job boards too:</p>" +
+      links.map(function (l) { return "<a class='btn' href='" + l[1] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " jobs ↗</a>"; }).join("");
+  }
+
   function renderJobs() {
     var box = $("joblist");
     if (!cv) {
@@ -185,7 +198,9 @@
       (feed.updated ? " \u2022 feed updated " + new Date(feed.updated).toLocaleDateString() : "");
 
     if (!list.length) {
-      box.innerHTML = "<p class='note'>No jobs match these filters. Loosen a filter or try different keywords.</p>";
+      var fallbackKeyword = f.kw.join(" ") || (cv.topTerms.length ? cv.topTerms.slice(0, 3).map(function (t) { return t.label; }).join(" ") : "");
+      box.innerHTML = "<p class='note'>No jobs in the current feed match these filters. This does not mean there are no suitable jobs online.</p>" +
+        externalSearchLinks(fallbackKeyword, $("f_loc").value.trim());
       return;
     }
     var html = list.slice(0, shown).map(function (j) {
