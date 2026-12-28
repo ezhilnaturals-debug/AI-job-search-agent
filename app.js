@@ -314,15 +314,15 @@
       "<div class='score " + v.cls + "'>" + score + "%</div><h3 class='" + v.cls + "'>" + v.label + "</h3>" +
       "<p><b>" + esc(title || "Job role") + "</b>" + (company ? " \\u2022 " + esc(company) : "") + "</p>" +
       "<p class='note'>" + recommendation + "</p><hr>" +
-      "<h3>Skill match</h3><h3>Keyword coverage: " + a.termScore + "%</h3>" +
+      "<h3>Skills &amp; related-term match</h3><h3>Synonym-aware coverage: " + a.termScore + "%</h3>" +
       "<p class='note'>Matched " + a.matched.length + " of " + a.termCount + " important terms selected from this job description.</p>" +
       "<h4 class='green'>Skills / categories detected in your CV</h4>" +
       (cv.topTerms.length ? chips(cv.topTerms.map(function (t) { return t.label; }), "", 24) : "<p class='note'>No repeated skill terms detected; review the extracted CV text.</p>") +
       (a.matched.length ? "<h4 class='green'>Matched job skills</h4>" + chips(a.matched, "", 40) : "") +
       (a.missing.length ? "<h4 class='yellow'>Potential missing keywords</h4>" + chips(a.missing, "", 40) +
-        "<p class='note'>Only add a skill to your CV if you genuinely have that experience. Related wording may not be recognized by this keyword-based matcher.</p>" : "<p class='green'>No major keyword gaps detected.</p>") +
+        "<p class='note'>Only add a skill to your CV if you genuinely have that experience. Some related wording may still not be recognized by this matcher.</p>" : "<p class='green'>No major keyword gaps detected.</p>") +
       "<hr><h3>Experience comparison</h3>" + exp + applyLink +
-      "<p class='note'>This is an automated keyword-based estimate, not a hiring decision or guarantee of selection.</p></div>";
+      "<p class='note'>This is an automated synonym-aware text-matching estimate, not a human or AI hiring decision and not a guarantee of selection. CV text is processed in this browser.</p></div>";
     $("report").innerHTML = html;
     $("report").scrollIntoView({ behavior: "smooth" });
   });
