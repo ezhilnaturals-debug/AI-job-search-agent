@@ -138,8 +138,9 @@
   function readFilters() {
     return {
       kw: $("f_kw").value.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean),
-      loc: $("f_loc").value.trim().toLowerCase(),
-      world: $("f_world").checked,
+      role: $("f_role").value.trim().toLowerCase(),
+      loc: $("f_loc").value.split(",").map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean),
+      mode: $("f_mode").value,
       source: $("f_source").value,
       days: parseInt($("f_days").value, 10) || 0,
       min: parseInt($("f_min").value, 10) || 0,
@@ -152,15 +153,18 @@
     return re.test(hay);
   }
   function passes(j, f) {
-    if (f.kw.length) {
-      var hay = (j.title + " " + j.tags.join(" ") + " " + j.text).toLowerCase();
-      if (!f.kw.some(function (k) { return hasPhrase(hay, k); })) return false;
-    }
-    if (f.loc) {
-      var l = j.location.toLowerCase();
-      var ok = l.indexOf(f.loc) !== -1;
-      if (!ok && f.world) ok = /worldwide|anywhere|global|remote/.test(l) && !/(us|usa|uk|canada|europe|emea|eu)\s*(only|based)?$/.test(l);
-      if (!ok) return false;
+    var hay = (j.title + " " + j.tags.join(" ") + " " + j.text).toLowerCase();
+    if (f.role && !f.role.split(/\s+/).some(function (word) { return word.length > 2 && hasPhrase(hay, word); })) return false;
+    if (f.kw.length && !f.kw.some(function (k) { return hasPhrase(hay, k); })) return false;
+    if (f.loc.length && !f.loc.some(function (place) { return j.location.toLowerCase().indexOf(place) !== -1; })) return false;
+    if (f.mode) {
+      var modeText = (j.workMode + " " + j.location + " " + j.text).toLowerCase();
+      var isRemote = /remote|work from home|anywhere|distributed/.test(modeText);
+      var isHybrid = /hybrid/.test(modeText);
+      var isOnsite = /on.site|onsite|office.based|in.office/.test(modeText);
+      if (f.mode === "remote" && !isRemote) return false;
+      if (f.mode === "hybrid" && !isHybrid) return false;
+      if (f.mode === "onsite" && !(isOnsite || (!isRemote && !isHybrid && j.location))) return false;
     }
     if (f.source && j.source !== f.source) return false;
     if (f.days) {
@@ -203,7 +207,7 @@
       (feed.updated ? " \u2022 feed updated " + new Date(feed.updated).toLocaleDateString() : "");
 
     if (!list.length) {
-      var fallbackKeyword = f.kw.join(" ") || (cv.topTerms.length ? cv.topTerms.slice(0, 3).map(function (t) { return t.label; }).join(" ") : "");
+      var fallbackKeyword = [f.role].concat(f.kw).join(" ").trim() || (cv.topTerms.length ? cv.topTerms.slice(0, 5).map(function (t) { return t.label; }).join(" ") : "");
       box.innerHTML = "<p class='note'>No jobs in the current feed match these filters. This does not mean there are no suitable jobs online.</p>" +
         externalSearchLinks(fallbackKeyword, $("f_loc").value.trim());
       return;
@@ -244,14 +248,17 @@
     if (more) more.onclick = function () { shown += pageSize; renderJobs(); };
   }
 
-  ["f_kw", "f_loc"].forEach(function (id) { $(id).addEventListener("input", function () { shown = pageSize; renderJobs(); }); });
-  ["f_world", "f_source", "f_days", "f_hide", "f_sort"].forEach(function (id) { $(id).addEventListener("change", function () { shown = pageSize; renderJobs(); }); });
-  $("f_min").addEventListener("input", function () { $("f_min_val").textContent = this.value + "%"; shown = pageSize; renderJobs(); });
+  ["f_kw", "f_role", "f_loc"].forEach(function (id) { $(id).addEventListener("input", function () { shown = pageSize; renderJobs(); }); });
+  ["f_mode", "f_source", "f_days", "f_hide", "f_sort"].forEach(function (id) { $(id).addEventListener("change", function () { shown = pageSize; renderJobs(); }); });
+  $("f_min").addEventListener("input", function () { $("f_min_val").textContent = this.value === "0" ? "No minimum" : this.value + "%"; shown = pageSize; renderJobs(); });
   $("myyears").addEventListener("input", function () { if (cv) { rescore(); renderJobs(); } });
 
   /* ---------- search links ---------- */
   $("searchbtn").addEventListener("click", function () {
-    var kw = $("f_kw").value.split(",")[0].trim();
+    var manual = $("f_kw").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+    var role = $("f_role").value.trim();
+    var cvTerms = cv && cv.topTerms ? cv.topTerms.filter(function (t) { return t.n === 2; }).slice(0, 5).map(function (t) { return t.label; }) : [];
+    var kw = [role].concat(manual).concat(cvTerms).filter(Boolean).join(" ");
     var note = "";
     if (!kw && cv && cv.topTerms.length) {
       var phrases = cv.topTerms.filter(function (t) { return t.n === 2; });
@@ -264,6 +271,8 @@
       return;
     }
     var loc = $("f_loc").value.trim();
+    shown = pageSize;
+    renderJobs();
     var q = encodeURIComponent, slug = function (s) { return q(s.toLowerCase().replace(/\s+/g, "-")); };
     var links = [
       ["LinkedIn Jobs", "https://www.linkedin.com/jobs/search/?keywords=" + q(kw) + (loc ? "&location=" + q(loc) : "")],
@@ -327,7 +336,7 @@
     $("report").scrollIntoView({ behavior: "smooth" });
   });
 
-  $("f_min_val").textContent = $("f_min").value + "%";
+  $("f_min_val").textContent = $("f_min").value === "0" ? "No minimum" : $("f_min").value + "%";
   renderJobs();
   loadFeed();
 })();

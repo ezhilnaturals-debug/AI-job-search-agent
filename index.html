@@ -99,15 +99,17 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
  <h2>Edit your search</h2>
 
  <div class="section">
-  <p class="note">Use the supported filters below. Job-title, work-mode, seniority and multi-location preferences will be added when they are connected to the matching service.</p>
+  <p class="note">Search with your CV, a role title, your own keywords and location. Results are drawn from the collected public feed; external job-board links search their own listings.</p>
  </div>
 
  <div class="section">
   <div class="section-title">Additional filters</div>
-  <label for="f_kw">Job keywords</label>
-  <input id="f_kw" placeholder="Order management, procurement, planning">
+  <label for="f_role">Target job title / role (optional)</label>
+  <input id="f_role" placeholder="Enter a role if you want to narrow the search">
+  <label for="f_kw">Additional keywords (comma separated)</label>
+  <input id="f_kw" placeholder="Enter your own keywords (optional)">
   <label for="f_loc">Location search</label>
-  <input id="f_loc" placeholder="Chennai, India, Remote">
+  <input id="f_loc" placeholder="Enter one or more locations (optional)">
   <label for="f_source">Job source</label>
   <select id="f_source"><option value="">Any source</option></select>
   <label for="f_days">Posted within</label>
@@ -119,9 +121,10 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
    <option value="14">Last 14 days</option>
    <option value="30">Last 30 days</option>
   </select>
-  <label for="f_min">Minimum match: <span id="f_min_val">0%</span></label>
+  <label for="f_min">Optional minimum match: <span id="f_min_val">No minimum</span></label>
   <input type="range" id="f_min" min="0" max="100" step="5" value="0">
-  <label><input type="checkbox" id="f_world"> Include worldwide remote jobs</label>
+  <label for="f_mode">Work mode</label>
+  <select id="f_mode"><option value="" selected>No preference — include all work modes</option><option value="remote">Remote only</option><option value="hybrid">Hybrid only</option><option value="onsite">On-site only</option></select>
   <label><input type="checkbox" id="f_hide"> Hide jobs requiring more experience</label>
   <label for="f_sort">Sort jobs</label>
   <select id="f_sort">
