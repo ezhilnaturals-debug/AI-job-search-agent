@@ -15,7 +15,7 @@ A browser-based CV and job-matching prototype that collects public job listings 
 - Collect public listings from Remotive, Remote OK, Arbeitnow and Jobicy into `jobs.json` (provider coverage and geographic eligibility vary).
 - Refresh the job feed through GitHub Actions.
 - Search live provider APIs using CV-derived terms and user-entered role, keyword and location filters through the FastAPI service.
-- Query Jobicy and Remotive public remote-job APIs; optionally query India Jooble and Adzuna when the operator configures their API credentials.
+- Query Jobicy and Remotive public remote-job APIs; optionally query India Jooble and Adzuna when the operator configures their API credentials. Add public Greenhouse and Lever postings from employer ATS boards explicitly configured by the operator.
 - Include all available sources by default, with optional source filters; live provider coverage depends on each provider, its geography and its API limits.
 - Show a consistent **Apply Now** action on collected job cards. For current external-provider listings, it opens the original employer/job-provider application page; genuine in-portal submission is reserved for future authorized employer/ATS integrations.
 
@@ -23,7 +23,7 @@ A browser-based CV and job-matching prototype that collects public job listings 
 ```text
 Browser: index.html, app.js, matcher.js
 Job ingestion: fetch_jobs.py -> jobs.json
-Live search: FastAPI /api/v1/search -> Jobicy, Remotive, Jooble (optional), Adzuna (optional)
+Live search: FastAPI /api/v1/search -> Jobicy, Remotive, Jooble/Adzuna (optional), configured Greenhouse/Lever boards (optional)
 Automation: .github/workflows/daily-jobs.yml
 ```
 
@@ -34,10 +34,10 @@ The current frontend is still a shared static portal: CVs are processed locally 
 The FastAPI service exposes GET /api/v1/search?q=...&location=...&work_mode=.... Jobicy and Remotive are queried without credentials and are remote-focused. For broader India/local listings, configure provider credentials on the API host:
 
 - JOOBLE_API_KEY: obtain an India-specific key from https://in.jooble.org/api/about.
-- ADZUNA_APP_ID and ADZUNA_APP_KEY: obtain credentials from https://developer.adzuna.com/.
+- ADZUNA_APP_ID and ADZUNA_APP_KEY: obtain credentials from https://developer.adzuna.com/.\n- GREENHOUSE_BOARD_TOKENS: comma-separated public Greenhouse board tokens for employers whose public boards you are authorized to index.\n- LEVER_SITE_NAMES: comma-separated public Lever site names for employers whose public postings you are authorized to index.
 - CORS_ORIGINS: comma-separated allowed frontend origins, including the GitHub Pages site.
 
-A Render Blueprint is provided in render.yaml. After deploying the API, set window.JOB_SEARCH_API_BASE in config.js to its HTTPS base URL and redeploy the static site. Do not put provider secrets in browser JavaScript or commit them to Git. Provider adapters fail independently, and partial results are returned when one provider is unavailable.
+A Render Blueprint is provided in render.yaml. After deploying the API, set window.JOB_SEARCH_API_BASE in config.js to its HTTPS base URL and redeploy the static site. Do not put provider secrets in browser JavaScript or commit them to Git. Provider adapters fail independently, and partial results are returned when one provider is unavailable. Greenhouse and Lever sources are read-only public posting feeds scoped to explicitly configured employer board/site identifiers; they do not provide global discovery of every employer using those ATS platforms. Keep application-submission credentials separate and server-side. Greenhouse application submission requires an employer-issued Job Board API key and a server-side proxy; Lever's programmatic apply endpoint requires the employer's Postings API key and must handle rate limits. Do not enable candidate submission until the employer has authorized this portal, the required fields/questions are modeled per job, candidate consent is captured, and abuse controls are in place. Until then, Apply Now opens the employer's hosted application page.
 
 ## Run locally
 Serve the repository root with Python:
