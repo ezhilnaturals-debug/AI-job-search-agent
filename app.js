@@ -254,34 +254,78 @@
   $("myyears").addEventListener("input", function () { if (cv) { rescore(); renderJobs(); } });
 
   /* ---------- search links ---------- */
-  $("searchbtn").addEventListener("click", function () {
+  $("searchbtn").addEventListener("click", async function () {
     var manual = $("f_kw").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean);
     var role = $("f_role").value.trim();
     var cvTerms = cv && cv.topTerms ? cv.topTerms.filter(function (t) { return t.n === 2; }).slice(0, 5).map(function (t) { return t.label; }) : [];
     var kw = [role].concat(manual).concat(cvTerms).filter(Boolean).join(" ");
-    var note = "";
     if (!kw && cv && cv.topTerms.length) {
       var phrases = cv.topTerms.filter(function (t) { return t.n === 2; });
-      var pick = phrases.length ? phrases.slice(0, 2) : cv.topTerms.slice(0, 2);
+      var pick = phrases.length ? phrases.slice(0, 5) : cv.topTerms.slice(0, 5);
       kw = pick.map(function (t) { return t.label; }).join(" ");
-      note = "No keyword entered, so your CV's top terms were used: " + kw;
-    }
-    if (!kw) {
-      $("searchlinks").innerHTML = "<p class='note'>Enter a keyword in the filters, or upload your CV first.</p>";
-      return;
     }
     var loc = $("f_loc").value.trim();
+    if (!kw && !loc) {
+      $("searchlinks").innerHTML = "<p class='note'>Upload a CV or enter a role, keyword or location to search live providers.</p>";
+      return;
+    }
     shown = pageSize;
+    $("searchbtn").disabled = true;
+    $("searchbtn").textContent = "Searching live job sources...";
+    var status = "";
+    var apiBase = (window.JOB_SEARCH_API_BASE || "").replace(/\/$/, "");
+    if (apiBase) {
+      try {
+        var params = new URLSearchParams();
+        if (kw) params.set("q", kw);
+        if (loc) params.set("location", loc);
+        if ($("f_mode").value) params.set("work_mode", $("f_mode").value);
+        var response = await fetch(apiBase + "/api/v1/search?" + params.toString(), {headers: {"Accept":"application/json"}});
+        if (!response.ok) throw new Error("Live search service returned " + response.status);
+        var data = await response.json();
+        var live = (data.jobs || []).filter(function (j) {
+          return j && j.title && j.url && /^https?:\/\//i.test(j.url);
+        }).map(function (j) {
+          var description = toText(j.description || "");
+          var analysis = cv ? Matcher.analyze(j.title, description, cv) : {matched:[], missing:[], termScore:0};
+          return {
+            title:j.title, company:j.company || "", location:j.location || "", date:j.date || "",
+            url:j.url, source:j.source || "Live provider", tags:Array.isArray(j.tags)?j.tags:[],
+            salary:j.salary || "", employmentType:j.employment_type || "", seniority:"",
+            workMode:j.work_mode || "", jobId:"", text:description, req:Matcher.requiredYears(description),
+            a:analysis, score:cv?Matcher.combine(analysis.termScore,myYears(),Matcher.requiredYears(description)):0
+          };
+        });
+        var existing = {};
+        feed.jobs.forEach(function (j) { existing[j.url.split("?")[0].replace(/\/$/,"")] = true; });
+        live.forEach(function (j) {
+          var key = j.url.split("?")[0].replace(/\/$/,"");
+          if (!existing[key]) { feed.jobs.push(j); existing[key] = true; }
+        });
+        status = "Live search returned " + live.length + " listings from " +
+          (data.providers_configured || []).join(", ") + ".";
+        if (data.provider_errors && data.provider_errors.length) status += " Some providers were unavailable.";
+        if (cv) scoreAll();
+        else renderJobs();
+      } catch (error) {
+        status = "Live search could not connect: " + esc(error.message) +
+          ". Showing the previously collected feed and external search links.";
+      }
+    } else {
+      status = "Live provider search is not connected yet. Configure JOB_SEARCH_API_BASE after deploying the API; showing the collected feed meanwhile.";
+    }
     renderJobs();
-    var q = encodeURIComponent, slug = function (s) { return q(s.toLowerCase().replace(/\s+/g, "-")); };
+    var q = encodeURIComponent, slug = function (v) { return q(v.toLowerCase().replace(/\s+/g, "-")); };
     var links = [
       ["LinkedIn Jobs", "https://www.linkedin.com/jobs/search/?keywords=" + q(kw) + (loc ? "&location=" + q(loc) : "")],
       ["Indeed", "https://in.indeed.com/jobs?q=" + q(kw) + (loc ? "&l=" + q(loc) : "")],
-      ["Naukri", "https://www.naukri.com/" + slug(kw) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
-      ["Google Jobs", "https://www.google.com/search?q=" + q(kw + " jobs" + (loc ? " " + loc : ""))]
+      ["Naukri", "https://www.naukri.com/" + slug(kw || loc) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
+      ["Google Jobs", "https://www.google.com/search?q=" + q((kw || loc) + " jobs" + (loc ? " " + loc : ""))]
     ];
-    $("searchlinks").innerHTML = (note ? "<p class='note'>" + esc(note) + "</p>" : "") +
+    $("searchlinks").innerHTML = "<p class='note'>" + status + "</p>" +
       links.map(function (l) { return "<a class='btn' href='" + l[1] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " \u2197</a>"; }).join("");
+    $("searchbtn").disabled = false;
+    $("searchbtn").textContent = "Search jobs";
   });
 
   /* ---------- 3. Analyze one pasted job ---------- */
