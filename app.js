@@ -113,8 +113,9 @@
         });
         var sources = {};
         feed.jobs.forEach(function (j) { if (j.source) sources[j.source] = 1; });
-        $("f_source").innerHTML = "<option value=''>Any source</option>" +
-          Object.keys(sources).sort().map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+        $("f_source").innerHTML = "<option value=''>All sources (default)</option>" +
+          "<optgroup label='Search a job board'><option value='board:linkedin'>LinkedIn</option><option value='board:naukri'>Naukri</option><option value='board:indeed'>Indeed</option><option value='board:google'>Google Jobs</option><option value='board:timesjobs'>TimesJobs</option><option value='board:shine'>Shine</option><option value='board:foundit'>Foundit</option><option value='board:glassdoor'>Glassdoor</option><option value='board:internshala'>Internshala</option><option value='board:freshersworld'>Freshersworld</option><option value='board:iimjobs'>iimjobs</option><option value='board:apna'>Apna</option></optgroup>" +
+          "<optgroup label='Filter collected listings'>" + Object.keys(sources).sort().map(function (s) { return "<option value='feed:" + esc(s) + "'>" + esc(s) + "</option>"; }).join("") + "</optgroup>";
         if (cv) scoreAll();
         renderJobs();
       })
@@ -166,7 +167,7 @@
       if (f.mode === "hybrid" && !isHybrid) return false;
       if (f.mode === "onsite" && !(isOnsite || (!isRemote && !isHybrid && j.location))) return false;
     }
-    if (f.source && j.source !== f.source) return false;
+    if (f.source && f.source.indexOf("feed:") === 0 && j.source !== f.source.slice(5)) return false;
     if (f.days) {
       var t = Date.parse(j.date);
       if (!t || (Date.now() - t) / 86400000 > f.days) return false;
@@ -235,8 +236,8 @@
         (cv && analysis.matched.length ? "<p class='green small'>Skills / terms found in your CV</p>" + chips(analysis.matched, "", 24) : "<p class='note'>Upload a CV to see matched skills and potential gaps.</p>") +
         (cv && analysis.missing.length ? "<p class='yellow small'>Potential gaps to review</p>" + chips(analysis.missing, "", 24) : "") +
         "</details>" +
-        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer'>View original listing & apply \\u2197</a>" +
-        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". Application opens the original listing.</p></article>";
+        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer' aria-label='Apply now at " + esc(j.company || "the employer") + "'>Apply Now \\u2197</a>" +
+        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". You will continue to the original employer or job-provider application page to submit your application.</p></article>";
     }).join("");
     if (list.length > shown) html += "<button class='secondary' id='more'>Show more (" + (list.length - shown) + " left)</button>";
     box.innerHTML = html;
@@ -313,13 +314,23 @@
     renderJobs();
     var q = encodeURIComponent, slug = function (v) { return q(v.toLowerCase().replace(/\s+/g, "-")); };
     var links = [
-      ["LinkedIn Jobs", "https://www.linkedin.com/jobs/search/?keywords=" + q(kw) + (loc ? "&location=" + q(loc) : "")],
-      ["Indeed", "https://in.indeed.com/jobs?q=" + q(kw) + (loc ? "&l=" + q(loc) : "")],
-      ["Naukri", "https://www.naukri.com/" + slug(kw || loc) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
-      ["Google Jobs", "https://www.google.com/search?q=" + q((kw || loc) + " jobs" + (loc ? " " + loc : ""))]
+      ["LinkedIn", "board:linkedin", "https://www.linkedin.com/jobs/search/?keywords=" + q(kw) + (loc ? "&location=" + q(loc) : "")],
+      ["Naukri", "board:naukri", "https://www.naukri.com/" + slug(kw || loc) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
+      ["Indeed", "board:indeed", "https://in.indeed.com/jobs?q=" + q(kw) + (loc ? "&l=" + q(loc) : "")],
+      ["Google Jobs", "board:google", "https://www.google.com/search?q=" + q((kw || loc) + " jobs" + (loc ? " " + loc : ""))],
+      ["TimesJobs", "board:timesjobs", "https://www.timesjobs.com/candidate/job-search.html?txtKeywords=" + q(kw) + (loc ? "&txtLocation=" + q(loc) : "")],
+      ["Shine", "board:shine", "https://www.shine.com/job-search/" + slug(kw || "jobs") + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
+      ["Foundit", "board:foundit", "https://www.foundit.in/srp/results?query=" + q(kw) + (loc ? "&locations=" + q(loc) : "")],
+      ["Glassdoor", "board:glassdoor", "https://www.glassdoor.co.in/Job/jobs.htm?sc.keyword=" + q(kw) + (loc ? "&locT=C&locName=" + q(loc) : "")],
+      ["Internshala", "board:internshala", "https://internshala.com/jobs/"],
+      ["Freshersworld", "board:freshersworld", "https://www.freshersworld.com/jobs"],
+      ["iimjobs", "board:iimjobs", "https://www.iimjobs.com/"],
+      ["Apna", "board:apna", "https://apna.co/jobs"]
     ];
-    $("searchlinks").innerHTML = "<p class='note'>" + status + "</p>" +
-      links.map(function (l) { return "<a class='btn' href='" + l[1] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " \u2197</a>"; }).join("");
+    var selectedBoard = $("f_source").value;
+    if (selectedBoard.indexOf("board:") === 0) links = links.filter(function (l) { return l[1] === selectedBoard; });
+    $("searchlinks").innerHTML = "<p class='note'>" + status + " External job-board searches open on the selected provider; results are not imported into this portal.</p>" +
+      links.map(function (l) { return "<a class='btn' href='" + l[2] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " jobs \u2197</a>"; }).join("");
     $("searchbtn").disabled = false;
     $("searchbtn").textContent = "Search jobs";
   });

@@ -99,7 +99,7 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
  <h2>Edit your search</h2>
 
  <div class="section">
-  <p class="note">Search with your CV, a role title, your own keywords and location. Results are drawn from the collected public feed; external job-board links search their own listings.</p>
+  <p class="note">Search across all available sources by default. Add a role, keywords or location only if you want to narrow results. External job-board listings open on their original application pages unless an authorized in-portal application integration is available.</p>
  </div>
 
  <div class="section">
@@ -111,7 +111,8 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
   <label for="f_loc">Location search</label>
   <input id="f_loc" placeholder="Enter one or more locations (optional)">
   <label for="f_source">Job source</label>
-  <select id="f_source"><option value="">Any source</option></select>
+  <select id="f_source"><option value="">All sources (default)</option></select>
+  <p class="note">All available sources are included unless you choose a specific source. Some job boards open as external searches; their listings are not automatically imported.</p>
   <label for="f_days">Posted within</label>
   <select id="f_days">
    <option value="">Any time</option>
