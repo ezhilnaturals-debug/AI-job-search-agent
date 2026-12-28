@@ -20,7 +20,7 @@
     "responsible working environment industry global world people customers customer"
   ).split(/\s+/));
 
-  var SHORT_OK = new Set(["hr", "qa", "qc", "bi", "ai", "ml", "ui", "ux", "pm", "it"]);
+  var SHORT_OK = new Set(["hr", "qa", "qc", "bi", "ai", "ml", "ui", "ux", "pm", "it", "js", "ts", "ap", "ar"]);
   var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
   function isKeep(w) {
@@ -76,6 +76,62 @@
     return { uni: uni, bi: bi };
   }
 
+  // Transparent synonym groups improve recall without pretending that a model
+  // or external AI service has evaluated the candidate. Keep these conservative.
+  var ALIAS_GROUPS = [
+    ["javascript", "js", "ecmascript"],
+    ["typescript", "ts"],
+    ["python", "py"],
+    ["postgresql", "postgres", "pgsql"],
+    ["microsoft excel", "excel", "spreadsheets"],
+    ["power bi", "powerbi"],
+    ["customer support", "customer service", "client support"],
+    ["customer relationship management", "crm"],
+    ["inventory management", "inventory control", "stock control"],
+    ["supply chain", "supply chain management", "scm"],
+    ["project management", "project coordination"],
+    ["business analysis", "business analyst"],
+    ["data analysis", "data analytics", "analytics"],
+    ["data visualization", "data visualisation", "dashboarding"],
+    ["quality assurance", "qa testing", "software testing"],
+    ["human resources", "hr", "people operations"],
+    ["accounts payable", "ap"],
+    ["accounts receivable", "ar"],
+    ["search engine optimization", "seo"],
+    ["search engine marketing", "sem"],
+    ["user experience", "ux"],
+    ["user interface", "ui"],
+    ["machine learning", "ml"],
+    ["artificial intelligence", "ai"],
+    ["key performance indicators", "kpi", "performance metrics"],
+    ["enterprise resource planning", "erp"],
+    ["electronic medical records", "emr"],
+    ["electronic health records", "ehr"],
+    ["medical coding", "clinical coding"],
+    ["icd 10", "icd10"],
+    ["cpt coding", "cpt"],
+    ["accounts reconciliation", "account reconciliation"]
+  ];
+
+  var CONCEPT = new Map();
+  ALIAS_GROUPS.forEach(function (group, index) {
+    var id = "concept_" + index;
+    group.forEach(function (alias) {
+      var key = tokensOf(alias).map(stem).join(" ");
+      CONCEPT.set(key, id);
+    });
+  });
+
+  function conceptKey(key) {
+    return CONCEPT.get(key) || key;
+  }
+
+  function canonicalSet(set) {
+    var result = new Set();
+    set.forEach(function (key) { result.add(conceptKey(key)); });
+    return result;
+  }
+
   function topList(ext, limit) {
     var all = [];
     ext.bi.forEach(function (e) { if (e.count >= 2) all.push({ label: e.label, count: e.count * 1.5, n: 2, first: e.first }); });
@@ -87,7 +143,9 @@
   function buildCv(text) {
     var ext = extract(text);
     var uniSet = new Set(ext.uni.keys()), biSet = new Set(ext.bi.keys());
-    return { text: text, uniSet: uniSet, biSet: biSet, ext: ext, topTerms: topList(ext, 24) };
+    return { text: text, uniSet: uniSet, biSet: biSet,
+      conceptUniSet: canonicalSet(uniSet), conceptBiSet: canonicalSet(biSet),
+      ext: ext, topTerms: topList(ext, 24) };
   }
 
   function selectJobTerms(title, jdText, cap) {
@@ -125,13 +183,15 @@
     terms.forEach(function (t) {
       total += t.weight;
       if (t.n === 2) {
-        if (cv.biSet.has(t.key)) { got += t.weight; matched.push(t.label); }
+        var jobConcept = conceptKey(t.key);
+        if (cv.conceptBiSet.has(jobConcept)) { got += t.weight; matched.push(t.label); }
         else {
           var parts = t.key.split(" ");
-          if (parts.every(function (p) { return cv.uniSet.has(p); })) { got += t.weight * 0.5; matched.push(t.label); }
-          else missing.push(t.label);
+          if (parts.every(function (p) { return cv.conceptUniSet.has(conceptKey(p)); })) {
+            got += t.weight * 0.5; matched.push(t.label + " (related terms)");
+          } else missing.push(t.label);
         }
-      } else if (cv.uniSet.has(t.key)) { got += t.weight; matched.push(t.label); }
+      } else if (cv.conceptUniSet.has(conceptKey(t.key))) { got += t.weight; matched.push(t.label); }
       else missing.push(t.label);
     });
     return {

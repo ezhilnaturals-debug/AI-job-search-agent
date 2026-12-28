@@ -7,7 +7,8 @@ A browser-based CV and job-matching prototype that collects public job listings 
 ## Current capabilities
 - Upload a text-based PDF or TXT CV. CV text is processed in the browser.
 - Extract recurring terms and phrases from the CV.
-- Compare CV terms with job titles and descriptions.
+- Compare CV terms with job titles and descriptions using transparent, conservative synonym groups for common equivalent skill wording.
+- Explain matched terms and potential gaps; scores remain heuristic text-match estimates, not AI hiring predictions.
 - Estimate experience from CV text and allow manual correction.
 - Filter listings by keyword, location, source, posting age and minimum match.
 - Analyze a pasted job description.
@@ -22,7 +23,7 @@ Job ingestion: fetch_jobs.py -> jobs.json
 Automation: .github/workflows/daily-jobs.yml
 ```
 
-The current frontend is still a shared static portal: CVs are processed locally in each visitor's browser, and no candidate CV is uploaded to the server. The job feed is a limited aggregation of public provider APIs, not a complete index of all vacancies. Match scores remain keyword-based estimates; semantic matching and user accounts are separate future work.
+The current frontend is still a shared static portal: CVs are processed locally in each visitor's browser, and no candidate CV is uploaded to the server. The job feed is a limited aggregation of public provider APIs, not a complete index of all vacancies. Match scores use keyword extraction plus a small, documented synonym map; this improves wording tolerance but is not embedding-based semantic AI. True semantic ranking or third-party LLM analysis requires a separately reviewed provider, server-side secrets, privacy disclosures and candidate consent.
 
 ## Run locally
 Serve the repository root with Python:
@@ -56,7 +57,7 @@ Node.js 18+ is required for the matcher test.
 1. Stabilize the existing frontend, matcher and job collector.
 2. Add a FastAPI backend and automated API tests.
 3. Introduce PostgreSQL and user-scoped data access.
-4. Add structured CV/job extraction and semantic matching.
+4. Expand synonym-aware matching, then add consent-based embedding/LLM semantic ranking with evaluation and privacy controls.
 5. Add saved jobs, application tracking and notifications.
 6. Add security, monitoring, backups and deployment automation.
 
