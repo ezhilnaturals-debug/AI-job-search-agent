@@ -295,16 +295,34 @@
     else if (req) exp = "<p class='note'>The job asks " + req + "+ years, but your experience is not set above, so it is not scored.</p>";
     else exp = "<p class='note'>No experience requirement found in this job, so experience is not scored.</p>";
 
+    var applyUrl = $("applyurl").value.trim();
+    var applyLink = "";
+    if (applyUrl) {
+      try {
+        var parsedApplyUrl = new URL(applyUrl);
+        if (parsedApplyUrl.protocol === "https:" || parsedApplyUrl.protocol === "http:") {
+          applyLink = "<a class='btn' href='" + esc(parsedApplyUrl.href) + "' target='_blank' rel='noopener noreferrer'>Open original job and apply \u2197</a>";
+        }
+      } catch (_) {}
+    }
+    var recommendation = score >= 75
+      ? "Strong alignment detected. Review the job requirements and apply if the role fits your goals."
+      : score >= 50
+        ? "Some alignment detected. Review the potential gaps before applying."
+        : "Limited keyword alignment detected. Consider related roles or review whether your CV describes your transferable skills clearly.";
     var html = "<div class='card'><h2>Job match report</h2>" +
       "<div class='score " + v.cls + "'>" + score + "%</div><h3 class='" + v.cls + "'>" + v.label + "</h3>" +
-      "<p><b>" + esc(title || "Job role") + "</b>" + (company ? " \u2022 " + esc(company) : "") + "</p><hr>" +
-      "<h3>Keyword coverage: " + a.termScore + "%</h3>" +
-      "<p class='note'>Based on the " + a.termCount + " most important terms in this job description.</p>" +
-      (a.matched.length ? "<h4 class='green'>Found in your CV</h4>" + chips(a.matched, "", 40) : "") +
-      (a.missing.length ? "<h4 class='yellow'>Not found in your CV</h4>" + chips(a.missing, "", 40) +
-        "<p class='note'>If you really have these skills, add them to your CV in the same words the job uses.</p>" : "") +
-      "<hr><h3>Experience</h3>" + exp +
-      "<p class='note'>This is a keyword-based estimate, not a recruiter's decision.</p></div>";
+      "<p><b>" + esc(title || "Job role") + "</b>" + (company ? " \\u2022 " + esc(company) : "") + "</p>" +
+      "<p class='note'>" + recommendation + "</p><hr>" +
+      "<h3>Skill match</h3><h3>Keyword coverage: " + a.termScore + "%</h3>" +
+      "<p class='note'>Matched " + a.matched.length + " of " + a.termCount + " important terms selected from this job description.</p>" +
+      "<h4 class='green'>Skills / categories detected in your CV</h4>" +
+      (cv.topTerms.length ? chips(cv.topTerms.map(function (t) { return t.label; }), "", 24) : "<p class='note'>No repeated skill terms detected; review the extracted CV text.</p>") +
+      (a.matched.length ? "<h4 class='green'>Matched job skills</h4>" + chips(a.matched, "", 40) : "") +
+      (a.missing.length ? "<h4 class='yellow'>Potential missing keywords</h4>" + chips(a.missing, "", 40) +
+        "<p class='note'>Only add a skill to your CV if you genuinely have that experience. Related wording may not be recognized by this keyword-based matcher.</p>" : "<p class='green'>No major keyword gaps detected.</p>") +
+      "<hr><h3>Experience comparison</h3>" + exp + applyLink +
+      "<p class='note'>This is an automated keyword-based estimate, not a hiring decision or guarantee of selection.</p></div>";
     $("report").innerHTML = html;
     $("report").scrollIntoView({ behavior: "smooth" });
   });
