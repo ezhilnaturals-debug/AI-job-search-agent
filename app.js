@@ -114,7 +114,8 @@
         var sources = {};
         feed.jobs.forEach(function (j) { if (j.source) sources[j.source] = 1; });
         $("f_source").innerHTML = "<option value=''>Any source</option>" +
-          Object.keys(sources).sort().map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+          "<optgroup label='Search a job board'><option value='board:linkedin'>LinkedIn</option><option value='board:naukri'>Naukri</option><option value='board:indeed'>Indeed</option><option value='board:google'>Google Jobs</option><option value='board:timesjobs'>TimesJobs</option></optgroup>" +
+          "<optgroup label='Filter collected listings'>" + Object.keys(sources).sort().map(function (s) { return "<option value='feed:" + esc(s) + "'>" + esc(s) + "</option>"; }).join("") + "</optgroup>";
         if (cv) scoreAll();
         renderJobs();
       })
@@ -166,7 +167,7 @@
       if (f.mode === "hybrid" && !isHybrid) return false;
       if (f.mode === "onsite" && !(isOnsite || (!isRemote && !isHybrid && j.location))) return false;
     }
-    if (f.source && j.source !== f.source) return false;
+    if (f.source && f.source.indexOf("feed:") === 0 && j.source !== f.source.slice(5)) return false;
     if (f.days) {
       var t = Date.parse(j.date);
       if (!t || (Date.now() - t) / 86400000 > f.days) return false;
@@ -313,13 +314,16 @@
     renderJobs();
     var q = encodeURIComponent, slug = function (v) { return q(v.toLowerCase().replace(/\s+/g, "-")); };
     var links = [
-      ["LinkedIn Jobs", "https://www.linkedin.com/jobs/search/?keywords=" + q(kw) + (loc ? "&location=" + q(loc) : "")],
-      ["Indeed", "https://in.indeed.com/jobs?q=" + q(kw) + (loc ? "&l=" + q(loc) : "")],
-      ["Naukri", "https://www.naukri.com/" + slug(kw || loc) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
-      ["Google Jobs", "https://www.google.com/search?q=" + q((kw || loc) + " jobs" + (loc ? " " + loc : ""))]
+      ["LinkedIn", "board:linkedin", "https://www.linkedin.com/jobs/search/?keywords=" + q(kw) + (loc ? "&location=" + q(loc) : "")],
+      ["Naukri", "board:naukri", "https://www.naukri.com/" + slug(kw || loc) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
+      ["Indeed", "board:indeed", "https://in.indeed.com/jobs?q=" + q(kw) + (loc ? "&l=" + q(loc) : "")],
+      ["Google Jobs", "board:google", "https://www.google.com/search?q=" + q((kw || loc) + " jobs" + (loc ? " " + loc : ""))],
+      ["TimesJobs", "board:timesjobs", "https://www.timesjobs.com/candidate/job-search.html?txtKeywords=" + q(kw) + (loc ? "&txtLocation=" + q(loc) : "")]
     ];
-    $("searchlinks").innerHTML = "<p class='note'>" + status + "</p>" +
-      links.map(function (l) { return "<a class='btn' href='" + l[1] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " \u2197</a>"; }).join("");
+    var selectedBoard = $("f_source").value;
+    if (selectedBoard.indexOf("board:") === 0) links = links.filter(function (l) { return l[1] === selectedBoard; });
+    $("searchlinks").innerHTML = "<p class='note'>" + status + " External job-board searches open on the selected provider; results are not imported into this portal.</p>" +
+      links.map(function (l) { return "<a class='btn' href='" + l[2] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " jobs \u2197</a>"; }).join("");
     $("searchbtn").disabled = false;
     $("searchbtn").textContent = "Search jobs";
   });
