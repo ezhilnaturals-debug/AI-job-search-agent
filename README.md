@@ -11,8 +11,9 @@ A browser-based CV and job-matching prototype that collects public job listings 
 - Estimate experience from CV text and allow manual correction.
 - Filter listings by keyword, location, source, posting age and minimum match.
 - Analyze a pasted job description.
-- Collect public listings from Remotive and Remote OK into `jobs.json`.
+- Collect public listings from Remotive, Remote OK, Arbeitnow and Jobicy into `jobs.json` (provider coverage and geographic eligibility vary).
 - Refresh the job feed through GitHub Actions.
+- When the feed has no matching listing, provide broader searches on LinkedIn, Indeed, Google Jobs and Glassdoor instead of implying no suitable jobs exist.
 
 ## Current architecture
 ```text
@@ -21,7 +22,7 @@ Job ingestion: fetch_jobs.py -> jobs.json
 Automation: .github/workflows/daily-jobs.yml
 ```
 
-The current version does not yet include a FastAPI backend, user accounts, PostgreSQL, vector search or an LLM-based matching service.
+The current frontend is still a shared static portal: CVs are processed locally in each visitor's browser, and no candidate CV is uploaded to the server. The job feed is a limited aggregation of public provider APIs, not a complete index of all vacancies. Match scores remain keyword-based estimates; semantic matching and user accounts are separate future work.
 
 ## Run locally
 Serve the repository root with Python:
@@ -35,7 +36,7 @@ Python 3.10+ is recommended. The collector uses the Python standard library.
 ```bash
 python fetch_jobs.py
 ```
-The collector uses timeouts and retries, isolates source failures, validates HTTP(S) application URLs, deduplicates URLs, writes atomically, and preserves the previous feed if all providers fail. Follow each provider's terms and rate limits.
+The collector uses timeouts and retries, isolates source failures, validates HTTP(S) application URLs, deduplicates URLs, writes atomically, and preserves the previous feed if all providers fail. Follow each provider's terms and rate limits. Provider APIs can change or impose geographic restrictions; external job-board links are shown as a fallback.
 
 ## Tests
 ```bash

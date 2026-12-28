@@ -50,7 +50,16 @@ button{font:inherit;cursor:pointer}
 .job{background:var(--panel2);border:1px solid var(--line);
  padding:14px;border-radius:13px;margin-top:10px}
 .jobtop{display:flex;justify-content:space-between;gap:10px}
-.badge{font-size:18px;font-weight:800}
+.badge{font-size:18px;font-weight:800;text-align:right;white-space:nowrap}
+.badge small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+.job-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.job-fact{background:#101b2a;border:1px solid var(--line);border-radius:9px;padding:9px;min-width:0}
+.job-fact span{display:block;color:var(--muted);font-size:11px}
+.job-fact b{display:block;font-size:13px;overflow-wrap:anywhere}
+.job-description,.match-details{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
+.job-description p{font-size:13px;color:#c4d0e0;white-space:pre-wrap}
+.small{font-size:12px}
+@media(max-width:420px){.job-facts{grid-template-columns:1fr}}
 .btn{display:block;text-align:center;text-decoration:none;
  background:#293954;color:#b8d0ff;padding:11px;border-radius:9px;margin-top:10px}
 .green{color:var(--green)}.yellow{color:#ffd166}.red{color:#ff8585}
@@ -140,13 +149,15 @@ summary{font-size:13px;color:#bdc9da;cursor:pointer}
  <input id="company" placeholder="Company name">
  <label for="years">Experience required</label>
  <input id="years" type="number" min="0" max="50" placeholder="Optional">
+ <label for="applyurl">Original job URL (optional)</label>
+ <input id="applyurl" type="url" placeholder="https://company.com/careers/job">
  <label for="jd">Job description</label>
  <textarea id="jd" placeholder="Paste job description here..."></textarea>
  <button class="primary" id="analyzebtn" type="button">Analyze job match</button>
 </div>
 
 <div id="report"></div>
-<p class="note">Match scores are keyword-based estimates, not a recruiter's decision.</p>
+<p class="note">Match scores are estimates based on CV text and the supplied job description. They do not guarantee selection.</p>
 
 
 </main>

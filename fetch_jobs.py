@@ -71,9 +71,13 @@ def normalize(job, source):
         "title": title,
         "company": clean_text(job.get("company_name") or job.get("company")),
         "location": clean_text(job.get("candidate_required_location") or job.get("location")),
-        "salary": str(job.get("salary") or ""),
-        "date": str(job.get("publication_date") or job.get("date") or ""),
-        "description": clean_text(job.get("description"))[:MAX_DESCRIPTION],
+        "salary": str(job.get("salary") or job.get("salary_range") or job.get("annualSalary") or ""),
+        "employment_type": clean_text(job.get("employment_type") or job.get("job_type") or ""),
+        "seniority": clean_text(job.get("seniority") or job.get("job_level") or ""),
+        "work_mode": clean_text(job.get("work_mode") or ("Remote" if job.get("remote") is True else "")),
+        "job_id": str(job.get("job_id") or job.get("id") or ""),
+        "date": str(job.get("publication_date") or job.get("pubDate") or job.get("created_at") or job.get("date") or ""),
+        "description": clean_text(job.get("description") or job.get("jobDescription") or job.get("jobExcerpt"))[:MAX_DESCRIPTION],
         "url": url,
         "source": source,
         "tags": [clean_text(tag) for tag in tags if tag is not None],
@@ -111,6 +115,49 @@ def collect(fetcher=fetch):
         logger.info("Remote OK returned %s job records", len(records))
     except Exception:
         logger.exception("Remote OK collection failed")
+
+    # Arbeitnow: public job API with international listings.
+    try:
+        data = fetcher("https://www.arbeitnow.com/api/job-board-api")
+        records = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(records, list):
+            raise ValueError("Unexpected Arbeitnow response schema")
+        successful_sources += 1
+        add_all(records, "Arbeitnow")
+        logger.info("Arbeitnow returned %s records", len(records))
+    except Exception:
+        logger.exception("Arbeitnow collection failed")
+
+    # Jobicy: public remote-job API. Results are remote-focused and may have
+    # country/region restrictions in their location fields.
+    try:
+        data = fetcher("https://jobicy.com/api/v2/remote-jobs?count=50")
+        records = data.get("jobs") if isinstance(data, dict) else None
+        if not isinstance(records, list):
+            raise ValueError("Unexpected Jobicy response schema")
+        successful_sources += 1
+        normalized = []
+        for item in records:
+            if not isinstance(item, dict):
+                continue
+            normalized.append({
+                "title": item.get("jobTitle"),
+                "company": item.get("companyName"),
+                "location": item.get("jobGeo") or item.get("jobLevel"),
+                "salary": item.get("annualSalary") or item.get("salary"),
+                "employment_type": item.get("jobType"),
+                "seniority": item.get("jobLevel"),
+                "work_mode": "Remote",
+                "job_id": item.get("id"),
+                "date": item.get("pubDate"),
+                "description": item.get("jobDescription") or item.get("jobExcerpt"),
+                "url": item.get("url"),
+                "tags": item.get("jobIndustry") or item.get("jobType") or [],
+            })
+        add_all(normalized, "Jobicy")
+        logger.info("Jobicy returned %s records", len(records))
+    except Exception:
+        logger.exception("Jobicy collection failed")
 
     if successful_sources == 0:
         raise RuntimeError("All job sources failed; existing jobs.json was not changed")

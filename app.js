@@ -103,6 +103,11 @@
             date: typeof j.date === "string" ? j.date : "", url: j.url,
             source: typeof j.source === "string" ? j.source : "",
             tags: Array.isArray(j.tags) ? j.tags.filter(function (tag) { return typeof tag === "string"; }) : [],
+            salary: typeof j.salary === "string" ? j.salary : "",
+            employmentType: typeof j.employment_type === "string" ? j.employment_type : (typeof j.job_type === "string" ? j.job_type : ""),
+            seniority: typeof j.seniority === "string" ? j.seniority : "",
+            workMode: typeof j.work_mode === "string" ? j.work_mode : "",
+            jobId: typeof j.job_id === "string" || typeof j.job_id === "number" ? String(j.job_id) : "",
             text: text, req: Matcher.requiredYears(text), a: null, score: 0
           };
         });
@@ -167,6 +172,19 @@
     return true;
   }
 
+  function externalSearchLinks(keyword, location) {
+    if (!keyword) return "";
+    var q = encodeURIComponent, query = keyword + " jobs" + (location ? " " + location : "");
+    var links = [
+      ["LinkedIn", "https://www.linkedin.com/jobs/search/?keywords=" + q(keyword) + (location ? "&location=" + q(location) : "")],
+      ["Indeed", "https://www.indeed.com/jobs?q=" + q(keyword) + (location ? "&l=" + q(location) : "")],
+      ["Google Jobs", "https://www.google.com/search?q=" + q(query)],
+      ["Glassdoor", "https://www.glassdoor.com/Job/jobs.htm?sc.keyword=" + q(keyword) + (location ? "&locT=C&locKeyword=" + q(location) : "")]
+    ];
+    return "<p class='note'>No listing in the current feed passed your filters. Search these wider job boards too:</p>" +
+      links.map(function (l) { return "<a class='btn' href='" + l[1] + "' target='_blank' rel='noopener noreferrer'>" + l[0] + " jobs ↗</a>"; }).join("");
+  }
+
   function renderJobs() {
     var box = $("joblist");
     if (!cv) {
@@ -185,22 +203,40 @@
       (feed.updated ? " \u2022 feed updated " + new Date(feed.updated).toLocaleDateString() : "");
 
     if (!list.length) {
-      box.innerHTML = "<p class='note'>No jobs match these filters. Loosen a filter or try different keywords.</p>";
+      var fallbackKeyword = f.kw.join(" ") || (cv.topTerms.length ? cv.topTerms.slice(0, 3).map(function (t) { return t.label; }).join(" ") : "");
+      box.innerHTML = "<p class='note'>No jobs in the current feed match these filters. This does not mean there are no suitable jobs online.</p>" +
+        externalSearchLinks(fallbackKeyword, $("f_loc").value.trim());
       return;
     }
     var html = list.slice(0, shown).map(function (j) {
       var v = Matcher.verdict(j.score);
       var meta = [j.company, j.location, j.source, j.date ? new Date(j.date).toLocaleDateString() : ""].filter(Boolean).map(esc).join(" \u2022 ");
       var safeUrl = /^https?:\/\//i.test(j.url) ? j.url : "#";
-      return "<div class='job'>" +
+      var facts = [
+        ["Salary", j.salary],
+        ["Experience", j.req ? j.req + "+ years (estimated from description)" : "Not provided"],
+        ["Employment", j.employmentType],
+        ["Work mode", j.workMode],
+        ["Seniority", j.seniority],
+        ["Job ID", j.jobId]
+      ];
+      var factHtml = facts.filter(function (x) { return !!x[1]; }).map(function (x) {
+        return "<div class='job-fact'><span>" + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>";
+      }).join("");
+      var excerpt = j.text ? "<details class='job-description'><summary>View job description</summary><p>" + esc(j.text.slice(0, 1800)) + (j.text.length > 1800 ? "…" : "") + "</p></details>" : "";
+      return "<article class='job'>" +
         "<div class='jobtop'><div><b>" + esc(j.title) + "</b><div class='note'>" + meta + "</div></div>" +
-        "<div class='badge " + v.cls + "'>" + j.score + "%</div></div>" +
-        (j.req ? "<div class='note'>Asks for about " + j.req + "+ years experience</div>" : "") +
-        "<details><summary>Why this score</summary>" +
-        (j.a.matched.length ? "<p class='green small'>In your CV</p>" + chips(j.a.matched, "", 20) : "") +
-        (j.a.missing.length ? "<p class='yellow small'>Not found in your CV</p>" + chips(j.a.missing, "", 20) : "") +
+        "<div class='badge " + v.cls + "'>" + j.score + "%<small> match</small></div></div>" +
+        "<div class='job-facts'>" + factHtml + "</div>" +
+        (j.tags.length ? "<p class='small'><b>Key skills / tags</b></p><div class='chips'>" + chips(j.tags, "", 12) + "</div>" : "") +
+        (j.req ? "<p class='note'>Experience requirement estimated from the description: " + j.req + "+ years. Please verify with the employer.</p>" : "") +
+        excerpt +
+        "<details class='match-details'><summary>Why this match?</summary>" +
+        (j.a.matched.length ? "<p class='green small'>Skills / terms found in your CV</p>" + chips(j.a.matched, "", 24) : "<p class='note'>No direct skill terms were detected.</p>") +
+        (j.a.missing.length ? "<p class='yellow small'>Potential gaps to review</p>" + chips(j.a.missing, "", 24) : "<p class='green small'>No major keyword gaps detected.</p>") +
         "</details>" +
-        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer'>Open job \u2197</a></div>";
+        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer'>View original listing & apply \\u2197</a>" +
+        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". Application opens the original listing.</p></article>";
     }).join("");
     if (list.length > shown) html += "<button class='secondary' id='more'>Show more (" + (list.length - shown) + " left)</button>";
     box.innerHTML = html;
@@ -259,16 +295,34 @@
     else if (req) exp = "<p class='note'>The job asks " + req + "+ years, but your experience is not set above, so it is not scored.</p>";
     else exp = "<p class='note'>No experience requirement found in this job, so experience is not scored.</p>";
 
+    var applyUrl = $("applyurl").value.trim();
+    var applyLink = "";
+    if (applyUrl) {
+      try {
+        var parsedApplyUrl = new URL(applyUrl);
+        if (parsedApplyUrl.protocol === "https:" || parsedApplyUrl.protocol === "http:") {
+          applyLink = "<a class='btn' href='" + esc(parsedApplyUrl.href) + "' target='_blank' rel='noopener noreferrer'>Open original job and apply \u2197</a>";
+        }
+      } catch (_) {}
+    }
+    var recommendation = score >= 75
+      ? "Strong alignment detected. Review the job requirements and apply if the role fits your goals."
+      : score >= 50
+        ? "Some alignment detected. Review the potential gaps before applying."
+        : "Limited keyword alignment detected. Consider related roles or review whether your CV describes your transferable skills clearly.";
     var html = "<div class='card'><h2>Job match report</h2>" +
       "<div class='score " + v.cls + "'>" + score + "%</div><h3 class='" + v.cls + "'>" + v.label + "</h3>" +
-      "<p><b>" + esc(title || "Job role") + "</b>" + (company ? " \u2022 " + esc(company) : "") + "</p><hr>" +
-      "<h3>Keyword coverage: " + a.termScore + "%</h3>" +
-      "<p class='note'>Based on the " + a.termCount + " most important terms in this job description.</p>" +
-      (a.matched.length ? "<h4 class='green'>Found in your CV</h4>" + chips(a.matched, "", 40) : "") +
-      (a.missing.length ? "<h4 class='yellow'>Not found in your CV</h4>" + chips(a.missing, "", 40) +
-        "<p class='note'>If you really have these skills, add them to your CV in the same words the job uses.</p>" : "") +
-      "<hr><h3>Experience</h3>" + exp +
-      "<p class='note'>This is a keyword-based estimate, not a recruiter's decision.</p></div>";
+      "<p><b>" + esc(title || "Job role") + "</b>" + (company ? " \\u2022 " + esc(company) : "") + "</p>" +
+      "<p class='note'>" + recommendation + "</p><hr>" +
+      "<h3>Skill match</h3><h3>Keyword coverage: " + a.termScore + "%</h3>" +
+      "<p class='note'>Matched " + a.matched.length + " of " + a.termCount + " important terms selected from this job description.</p>" +
+      "<h4 class='green'>Skills / categories detected in your CV</h4>" +
+      (cv.topTerms.length ? chips(cv.topTerms.map(function (t) { return t.label; }), "", 24) : "<p class='note'>No repeated skill terms detected; review the extracted CV text.</p>") +
+      (a.matched.length ? "<h4 class='green'>Matched job skills</h4>" + chips(a.matched, "", 40) : "") +
+      (a.missing.length ? "<h4 class='yellow'>Potential missing keywords</h4>" + chips(a.missing, "", 40) +
+        "<p class='note'>Only add a skill to your CV if you genuinely have that experience. Related wording may not be recognized by this keyword-based matcher.</p>" : "<p class='green'>No major keyword gaps detected.</p>") +
+      "<hr><h3>Experience comparison</h3>" + exp + applyLink +
+      "<p class='note'>This is an automated keyword-based estimate, not a hiring decision or guarantee of selection.</p></div>";
     $("report").innerHTML = html;
     $("report").scrollIntoView({ behavior: "smooth" });
   });
