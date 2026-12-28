@@ -14,16 +14,29 @@ A browser-based CV and job-matching prototype that collects public job listings 
 - Analyze a pasted job description.
 - Collect public listings from Remotive, Remote OK, Arbeitnow and Jobicy into `jobs.json` (provider coverage and geographic eligibility vary).
 - Refresh the job feed through GitHub Actions.
-- When the feed has no matching listing, provide broader searches on LinkedIn, Indeed, Google Jobs and Glassdoor instead of implying no suitable jobs exist.
+- Search live provider APIs using CV-derived terms and user-entered role, keyword and location filters through the FastAPI service.
+- Query Jobicy and Remotive public remote-job APIs; optionally query India Jooble and Adzuna when the operator configures their API credentials.
+- Keep external job-board links as a fallback; live provider coverage depends on each provider, its geography and its API limits.
 
 ## Current architecture
 ```text
 Browser: index.html, app.js, matcher.js
 Job ingestion: fetch_jobs.py -> jobs.json
+Live search: FastAPI /api/v1/search -> Jobicy, Remotive, Jooble (optional), Adzuna (optional)
 Automation: .github/workflows/daily-jobs.yml
 ```
 
-The current frontend is still a shared static portal: CVs are processed locally in each visitor's browser, and no candidate CV is uploaded to the server. The job feed is a limited aggregation of public provider APIs, not a complete index of all vacancies. Match scores use keyword extraction plus a small, documented synonym map; this improves wording tolerance but is not embedding-based semantic AI. True semantic ranking or third-party LLM analysis requires a separately reviewed provider, server-side secrets, privacy disclosures and candidate consent.
+The current frontend is still a shared static portal: CVs are processed locally in each visitor's browser, and no candidate CV is uploaded to the server. The live search endpoint receives only the short search query, location and optional work-mode filter—not the CV text. The job feed and live provider responses are not a complete index of all vacancies. The GitHub Pages frontend requires a separately deployed FastAPI service; set window.JOB_SEARCH_API_BASE in config.js to that service URL. Until configured, the UI can only use the scheduled static feed and external job-board links. Match scores use keyword extraction plus a small, documented synonym map; this improves wording tolerance but is not embedding-based semantic AI. True semantic ranking or third-party LLM analysis requires a separately reviewed provider, server-side secrets, privacy disclosures and candidate consent.
+
+## Live search API deployment
+
+The FastAPI service exposes GET /api/v1/search?q=...&location=...&work_mode=.... Jobicy and Remotive are queried without credentials and are remote-focused. For broader India/local listings, configure provider credentials on the API host:
+
+- JOOBLE_API_KEY: obtain an India-specific key from https://in.jooble.org/api/about.
+- ADZUNA_APP_ID and ADZUNA_APP_KEY: obtain credentials from https://developer.adzuna.com/.
+- CORS_ORIGINS: comma-separated allowed frontend origins, including the GitHub Pages site.
+
+A Render Blueprint is provided in render.yaml. After deploying the API, set window.JOB_SEARCH_API_BASE in config.js to its HTTPS base URL and redeploy the static site. Do not put provider secrets in browser JavaScript or commit them to Git. Provider adapters fail independently, and partial results are returned when one provider is unavailable.
 
 ## Run locally
 Serve the repository root with Python:
