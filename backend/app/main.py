@@ -12,6 +12,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.job_search import search_jobs as run_live_search
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 JOBS_FILE = Path(os.getenv("JOBS_FILE", str(PROJECT_ROOT / "jobs.json")))
 
@@ -47,6 +49,8 @@ class Job(BaseModel):
     url: str
     source: str = ""
     tags: list[str] = Field(default_factory=list)
+    work_mode: str = ""
+    employment_type: str = ""
 
 
 class JobPage(BaseModel):
@@ -84,6 +88,18 @@ def read_feed() -> tuple[list[Job], Optional[str]]:
 @app.get("/api/v1/health")
 def health():
     return {"status": "ok", "service": "ai-job-search-agent-api"}
+
+
+@app.get("/api/v1/search")
+def search_live_jobs(
+    q: Optional[str] = Query(default=None, max_length=120),
+    location: Optional[str] = Query(default=None, max_length=120),
+    work_mode: Optional[str] = Query(default=None, pattern="^(remote|hybrid|onsite)$"),
+):
+    """Search current provider APIs using only user-entered/CV-derived search terms."""
+    if not (q and q.strip()) and not (location and location.strip()):
+        raise HTTPException(status_code=400, detail="Enter a role, keyword, or location to search live providers")
+    return run_live_search((q or "").strip(), (location or "").strip(), work_mode or "")
 
 
 @app.get("/api/v1/jobs", response_model=JobPage)
