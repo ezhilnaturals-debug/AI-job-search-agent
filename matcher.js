@@ -20,7 +20,7 @@
     "responsible working environment industry global world people customers customer"
   ).split(/\s+/));
 
-  var SHORT_OK = new Set(["hr", "qa", "qc", "bi", "ai", "ml", "ui", "ux", "pm", "it"]);
+  var SHORT_OK = new Set(["hr", "qa", "qc", "bi", "ai", "ml", "ui", "ux", "pm", "it", "js", "ts", "ap", "ar"]);
   var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
   function isKeep(w) {
