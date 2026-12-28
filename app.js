@@ -113,7 +113,7 @@
         });
         var sources = {};
         feed.jobs.forEach(function (j) { if (j.source) sources[j.source] = 1; });
-        $("f_source").innerHTML = "<option value=''>Any source</option>" +
+        $("f_source").innerHTML = "<option value=''>All sources (default)</option>" +
           "<optgroup label='Search a job board'><option value='board:linkedin'>LinkedIn</option><option value='board:naukri'>Naukri</option><option value='board:indeed'>Indeed</option><option value='board:google'>Google Jobs</option><option value='board:timesjobs'>TimesJobs</option><option value='board:shine'>Shine</option><option value='board:foundit'>Foundit</option><option value='board:glassdoor'>Glassdoor</option><option value='board:internshala'>Internshala</option><option value='board:freshersworld'>Freshersworld</option><option value='board:iimjobs'>iimjobs</option><option value='board:apna'>Apna</option></optgroup>" +
           "<optgroup label='Filter collected listings'>" + Object.keys(sources).sort().map(function (s) { return "<option value='feed:" + esc(s) + "'>" + esc(s) + "</option>"; }).join("") + "</optgroup>";
         if (cv) scoreAll();
@@ -236,8 +236,8 @@
         (cv && analysis.matched.length ? "<p class='green small'>Skills / terms found in your CV</p>" + chips(analysis.matched, "", 24) : "<p class='note'>Upload a CV to see matched skills and potential gaps.</p>") +
         (cv && analysis.missing.length ? "<p class='yellow small'>Potential gaps to review</p>" + chips(analysis.missing, "", 24) : "") +
         "</details>" +
-        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer'>View original listing & apply \\u2197</a>" +
-        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". Application opens the original listing.</p></article>";
+        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer' aria-label='Apply now at " + esc(j.company || "the employer") + "'>Apply Now \\u2197</a>" +
+        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". You will continue to the original employer or job-provider application page to submit your application.</p></article>";
     }).join("");
     if (list.length > shown) html += "<button class='secondary' id='more'>Show more (" + (list.length - shown) + " left)</button>";
     box.innerHTML = html;
