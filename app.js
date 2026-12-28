@@ -157,7 +157,7 @@
     if (f.role && !f.role.split(/\s+/).some(function (word) { return word.length > 2 && hasPhrase(hay, word); })) return false;
     if (f.kw.length && !f.kw.some(function (k) { return hasPhrase(hay, k); })) return false;
     if (f.loc.length && !f.loc.some(function (place) { return j.location.toLowerCase().indexOf(place) !== -1; })) return false;
-    if (f.mode !== "all") {
+    if (f.mode) {
       var modeText = (j.workMode + " " + j.location + " " + j.text).toLowerCase();
       var isRemote = /remote|work from home|anywhere|distributed/.test(modeText);
       var isHybrid = /hybrid/.test(modeText);
@@ -250,7 +250,7 @@
 
   ["f_kw", "f_role", "f_loc"].forEach(function (id) { $(id).addEventListener("input", function () { shown = pageSize; renderJobs(); }); });
   ["f_mode", "f_source", "f_days", "f_hide", "f_sort"].forEach(function (id) { $(id).addEventListener("change", function () { shown = pageSize; renderJobs(); }); });
-  $("f_min").addEventListener("input", function () { $("f_min_val").textContent = this.value + "%"; shown = pageSize; renderJobs(); });
+  $("f_min").addEventListener("input", function () { $("f_min_val").textContent = this.value === "0" ? "No minimum" : this.value + "%"; shown = pageSize; renderJobs(); });
   $("myyears").addEventListener("input", function () { if (cv) { rescore(); renderJobs(); } });
 
   /* ---------- search links ---------- */
@@ -336,7 +336,7 @@
     $("report").scrollIntoView({ behavior: "smooth" });
   });
 
-  $("f_min_val").textContent = $("f_min").value + "%";
+  $("f_min_val").textContent = $("f_min").value === "0" ? "No minimum" : $("f_min").value + "%";
   renderJobs();
   loadFeed();
 })();
