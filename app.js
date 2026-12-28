@@ -114,7 +114,7 @@
         var sources = {};
         feed.jobs.forEach(function (j) { if (j.source) sources[j.source] = 1; });
         $("f_source").innerHTML = "<option value=''>Any source</option>" +
-          "<optgroup label='Search a job board'><option value='board:linkedin'>LinkedIn</option><option value='board:naukri'>Naukri</option><option value='board:indeed'>Indeed</option><option value='board:google'>Google Jobs</option><option value='board:timesjobs'>TimesJobs</option></optgroup>" +
+          "<optgroup label='Search a job board'><option value='board:linkedin'>LinkedIn</option><option value='board:naukri'>Naukri</option><option value='board:indeed'>Indeed</option><option value='board:google'>Google Jobs</option><option value='board:timesjobs'>TimesJobs</option><option value='board:shine'>Shine</option><option value='board:foundit'>Foundit</option><option value='board:glassdoor'>Glassdoor</option><option value='board:internshala'>Internshala</option><option value='board:freshersworld'>Freshersworld</option><option value='board:iimjobs'>iimjobs</option><option value='board:apna'>Apna</option></optgroup>" +
           "<optgroup label='Filter collected listings'>" + Object.keys(sources).sort().map(function (s) { return "<option value='feed:" + esc(s) + "'>" + esc(s) + "</option>"; }).join("") + "</optgroup>";
         if (cv) scoreAll();
         renderJobs();
@@ -318,7 +318,14 @@
       ["Naukri", "board:naukri", "https://www.naukri.com/" + slug(kw || loc) + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
       ["Indeed", "board:indeed", "https://in.indeed.com/jobs?q=" + q(kw) + (loc ? "&l=" + q(loc) : "")],
       ["Google Jobs", "board:google", "https://www.google.com/search?q=" + q((kw || loc) + " jobs" + (loc ? " " + loc : ""))],
-      ["TimesJobs", "board:timesjobs", "https://www.timesjobs.com/candidate/job-search.html?txtKeywords=" + q(kw) + (loc ? "&txtLocation=" + q(loc) : "")]
+      ["TimesJobs", "board:timesjobs", "https://www.timesjobs.com/candidate/job-search.html?txtKeywords=" + q(kw) + (loc ? "&txtLocation=" + q(loc) : "")],
+      ["Shine", "board:shine", "https://www.shine.com/job-search/" + slug(kw || "jobs") + "-jobs" + (loc ? "-in-" + slug(loc) : "")],
+      ["Foundit", "board:foundit", "https://www.foundit.in/srp/results?query=" + q(kw) + (loc ? "&locations=" + q(loc) : "")],
+      ["Glassdoor", "board:glassdoor", "https://www.glassdoor.co.in/Job/jobs.htm?sc.keyword=" + q(kw) + (loc ? "&locT=C&locName=" + q(loc) : "")],
+      ["Internshala", "board:internshala", "https://internshala.com/jobs/"],
+      ["Freshersworld", "board:freshersworld", "https://www.freshersworld.com/jobs"],
+      ["iimjobs", "board:iimjobs", "https://www.iimjobs.com/"],
+      ["Apna", "board:apna", "https://apna.co/jobs"]
     ];
     var selectedBoard = $("f_source").value;
     if (selectedBoard.indexOf("board:") === 0) links = links.filter(function (l) { return l[1] === selectedBoard; });
