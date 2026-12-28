@@ -112,6 +112,45 @@ def collect(fetcher=fetch):
     except Exception:
         logger.exception("Remote OK collection failed")
 
+    # Arbeitnow: public job API with international listings.
+    try:
+        data = fetcher("https://www.arbeitnow.com/api/job-board-api")
+        records = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(records, list):
+            raise ValueError("Unexpected Arbeitnow response schema")
+        successful_sources += 1
+        add_all(records, "Arbeitnow")
+        logger.info("Arbeitnow returned %s records", len(records))
+    except Exception:
+        logger.exception("Arbeitnow collection failed")
+
+    # Jobicy: public remote-job API. Results are remote-focused and may have
+    # country/region restrictions in their location fields.
+    try:
+        data = fetcher("https://jobicy.com/api/v2/remote-jobs?count=50")
+        records = data.get("jobs") if isinstance(data, dict) else None
+        if not isinstance(records, list):
+            raise ValueError("Unexpected Jobicy response schema")
+        successful_sources += 1
+        normalized = []
+        for item in records:
+            if not isinstance(item, dict):
+                continue
+            normalized.append({
+                "title": item.get("jobTitle"),
+                "company": item.get("companyName"),
+                "location": item.get("jobGeo") or item.get("jobLevel"),
+                "salary": item.get("annualSalary") or item.get("salary"),
+                "date": item.get("pubDate"),
+                "description": item.get("jobExcerpt") or item.get("jobDescription"),
+                "url": item.get("url"),
+                "tags": item.get("jobIndustry") or [],
+            })
+        add_all(normalized, "Jobicy")
+        logger.info("Jobicy returned %s records", len(records))
+    except Exception:
+        logger.exception("Jobicy collection failed")
+
     if successful_sources == 0:
         raise RuntimeError("All job sources failed; existing jobs.json was not changed")
     jobs.sort(key=lambda job: job["date"], reverse=True)
