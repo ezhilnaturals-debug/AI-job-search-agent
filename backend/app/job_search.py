@@ -135,7 +135,7 @@ def search_jsearch(query, location, fetcher=_request):
     payload = data.get("data") or {}
     rows = payload.get("jobs", []) if isinstance(payload, dict) else payload
     result = []
-    for x in rows if isinstance(rows, list) else []:
+    for x in (rows if isinstance(rows, list) else []):
         publisher = str(x.get("job_publisher") or "JSearch")
         apply_url = x.get("job_apply_link") or ""
         portal_url = ""
