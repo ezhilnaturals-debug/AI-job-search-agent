@@ -245,7 +245,8 @@
         (cv && analysis.missing.length ? "<p class='yellow small'>Potential gaps to review</p>" + chips(analysis.missing, "", 24) : "") +
         "</details>" +
         "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer' aria-label='Apply now at " + esc(j.company || "the employer") + "'>Apply Now \\u2197</a>" +
-        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". You will continue to the original employer or job-provider application page to submit your application.</p></article>";
+        "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer' aria-label='View this listing on " + esc(j.source || "the job portal") + "'>View on " + esc(j.source || "job portal") + " \\u2197</a>" +
+        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". The portal link opens the original listing; Apply Now opens the same provider or employer application destination.</p></article>";
     }).join("");
     if (list.length > shown) html += "<button class='secondary' id='more'>Show more (" + (list.length - shown) + " left)</button>";
     box.innerHTML = html;
