@@ -7,79 +7,47 @@
 <title>AI Job Finder</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-:root {
- --bg:#0b111c; --panel:#121c2b; --panel2:#182538;
- --line:#29384d; --text:#edf3fc; --muted:#8999b0;
- --accent:#91a9df; --green:#65dfa5;
-}
+:root{color-scheme:dark;--bg:#0b1020;--surface:#131b30;--surface-2:#18243d;--line:#2b3855;--text:#f4f6ff;--muted:#9aa8c3;--brand:#8b9cff;--brand-2:#b4c0ff;--mint:#66e2bd;--shadow:0 18px 55px rgba(0,0,0,.22)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
- font-family:system-ui,Arial,sans-serif;line-height:1.5}
-header{padding:22px 18px;background:#111b2a;border-bottom:1px solid var(--line)}
-header h1{font-size:23px;margin:0}
-header p{font-size:13px;color:var(--muted);margin:4px 0 0}
-main{max-width:760px;margin:auto;padding:14px}
-.card{background:var(--panel);border:1px solid var(--line);
- border-radius:16px;padding:16px;margin-bottom:14px}
-h2{font-size:17px;margin:0 0 12px}
-h3{font-size:15px;margin:0 0 8px}
-.note{font-size:12px;color:var(--muted)}
-.section{margin-top:20px}
-.section-title{font-size:12px;color:var(--muted);
- text-transform:uppercase;letter-spacing:.6px;margin-bottom:9px}
-input,select,textarea{width:100%;padding:12px;border-radius:10px;
- background:#0d1725;color:var(--text);border:1px solid var(--line);
- font:inherit}
-input[type=file]{font-size:13px}
-input[type=range]{padding:0}
-textarea{min-height:150px}
-label{display:block;font-size:13px;color:#bdc9da;margin:12px 0 5px}
-button{font:inherit;cursor:pointer}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);border-radius:22px;
- padding:8px 12px;background:transparent;color:#bdc9da;font-size:13px}
-.chip.active{background:#293954;border-color:#849bc8;color:white}
-.chip:focus{outline:2px solid var(--accent)}
+body{margin:0;background:radial-gradient(ellipse at 14% -10%,rgba(92,111,255,.19),transparent 36%),radial-gradient(ellipse at 90% 4%,rgba(61,213,181,.09),transparent 28%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px max(24px,calc((100vw - 1240px)/2));background:rgba(11,16,32,.82);border-bottom:1px solid rgba(139,156,255,.16);position:sticky;top:0;z-index:10;backdrop-filter:blur(16px)}
+header h1{font-size:20px;letter-spacing:-.6px;margin:0;font-weight:800}header h1:before{content:"✦";color:var(--mint);margin-right:9px}header p{font-size:12px;color:var(--muted);margin:2px 0 0}header:after{content:"AI-POWERED CAREER DISCOVERY";font-size:10px;letter-spacing:1.5px;color:#aab7d7;border:1px solid var(--line);border-radius:30px;padding:8px 12px}
+main{max-width:1240px;margin:0 auto;padding:30px 24px 70px;display:grid;grid-template-columns:minmax(300px,.88fr) minmax(0,1.12fr);gap:18px;align-items:start}
+.hero{grid-column:1/-1;padding:22px 4px 12px}.eyebrow{font-size:11px;letter-spacing:1.8px;color:var(--mint);font-weight:800}.hero h2{font-size:clamp(30px,4vw,48px);line-height:1.08;letter-spacing:-1.8px;max-width:760px;margin:9px 0 10px}.hero h2 span{color:var(--brand-2)}.hero p{color:var(--muted);max-width:720px;margin:0;font-size:15px}
+.card{background:linear-gradient(145deg,rgba(24,36,61,.96),rgba(17,26,46,.98));border:1px solid var(--line);border-radius:19px;padding:20px;margin:0;box-shadow:var(--shadow);min-width:0}
+main>.card:nth-of-type(1),main>.card:nth-of-type(2),main>.card:nth-of-type(4){grid-column:1}
+main>.card:nth-of-type(3){grid-column:2;grid-row:3 / span 2}
+main>#report{grid-column:1/-1}
+h2{font-size:17px;letter-spacing:-.3px;margin:0 0 14px}h3{font-size:15px;margin:0 0 8px}.note{font-size:12px;color:var(--muted)}
+.section{margin-top:18px}.section-title{font-size:10px;color:#9eadd0;text-transform:uppercase;letter-spacing:1.3px;margin-bottom:10px;font-weight:800}
+input,select,textarea{width:100%;padding:12px 13px;border-radius:11px;background:#0d1528;color:var(--text);border:1px solid #344362;font:inherit;outline:none;transition:border-color .18s,box-shadow .18s}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(139,156,255,.13)}input[type=file]{font-size:13px}input[type=range]{padding:0;accent-color:var(--brand)}textarea{min-height:150px}
+label{display:block;font-size:12px;color:#c5cee2;margin:12px 0 6px}
+button{font:inherit;cursor:pointer}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid #344362;border-radius:24px;padding:8px 11px;background:#101a30;color:#c7d1e8;font-size:12px}.chip.active{background:#293954;border-color:var(--brand);color:white}.chip input{width:auto;margin:0 5px 0 0;accent-color:var(--brand)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.primary{width:100%;padding:13px;border:0;border-radius:11px;
- background:#9bb1e5;color:#101a2b;font-weight:700;margin-top:14px}
-.secondary{width:100%;padding:12px;border:1px solid var(--line);
- border-radius:10px;background:#26364d;color:white;margin-top:12px}
-.tag{display:inline-block;background:#293954;padding:5px 9px;
- border-radius:20px;margin:3px;font-size:12px}
-.job{background:var(--panel2);border:1px solid var(--line);
- padding:14px;border-radius:13px;margin-top:10px}
-.jobtop{display:flex;justify-content:space-between;gap:10px}
-.badge{font-size:18px;font-weight:800;text-align:right;white-space:nowrap}
-.badge small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
-.job-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
-.job-fact{background:#101b2a;border:1px solid var(--line);border-radius:9px;padding:9px;min-width:0}
-.job-fact span{display:block;color:var(--muted);font-size:11px}
-.job-fact b{display:block;font-size:13px;overflow-wrap:anywhere}
-.job-description,.match-details{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}
-.job-description p{font-size:13px;color:#c4d0e0;white-space:pre-wrap}
-.small{font-size:12px}
-@media(max-width:420px){.job-facts{grid-template-columns:1fr}}
-.btn{display:block;text-align:center;text-decoration:none;
- background:#293954;color:#b8d0ff;padding:11px;border-radius:9px;margin-top:10px}
-.green{color:var(--green)}.yellow{color:#ffd166}.red{color:#ff8585}
-.score{font-size:32px;font-weight:800}
-hr{border:0;border-top:1px solid var(--line);margin:15px 0}
-details{margin-top:9px}
-summary{font-size:13px;color:#bdc9da;cursor:pointer}
-#profile{display:none}
-.legacy{display:none}
-@media(max-width:520px){.row{grid-template-columns:1fr}}
+.primary{width:100%;padding:13px 16px;border:0;border-radius:11px;background:linear-gradient(110deg,#aab7ff,#7f93ff);color:#11182d;font-weight:800;margin-top:15px;box-shadow:0 8px 24px rgba(110,130,255,.2)}.primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.secondary{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#26364d;color:white;margin-top:12px}
+.tag{display:inline-block;background:#273653;border:1px solid #344666;padding:5px 9px;border-radius:20px;margin:3px;font-size:11px;color:#d4dcf5}
+.job{background:rgba(11,18,35,.72);border:1px solid #2e3c5c;padding:17px;border-radius:15px;margin-top:12px;transition:border-color .18s,transform .18s}.job:hover{border-color:#7184d5;transform:translateY(-1px)}
+.jobtop{display:flex;justify-content:space-between;gap:12px}.jobtop b{font-size:15px;letter-spacing:-.2px}.badge{font-size:19px;font-weight:850;text-align:right;white-space:nowrap;color:var(--mint)}.badge small{display:block;font-size:10px;font-weight:500;color:var(--muted)}
+.job-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.job-fact{background:#111c32;border:1px solid #293956;border-radius:10px;padding:9px;min-width:0}.job-fact span{display:block;color:var(--muted);font-size:10px}.job-fact b{display:block;font-size:12px;overflow-wrap:anywhere}
+.job-description,.match-details{border-top:1px solid var(--line);padding-top:9px;margin-top:10px}.job-description p{font-size:13px;color:#c4d0e0;white-space:pre-wrap}.small{font-size:12px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:22px 16px 50px}main>.card:nth-of-type(1),main>.card:nth-of-type(2),main>.card:nth-of-type(3),main>.card:nth-of-type(4){grid-column:1;grid-row:auto}header{padding:15px 18px}header:after{display:none}}
+@media(max-width:520px){.row{grid-template-columns:1fr}.job-facts{grid-template-columns:1fr}.card{padding:16px}.hero h2{font-size:34px}}
+.btn{display:block;text-align:center;text-decoration:none;background:#293954;color:#c6d1ff;border:1px solid #40547a;padding:11px;border-radius:9px;margin-top:10px}.btn:hover{border-color:var(--brand);background:#31446b}
+.green{color:var(--mint)}.yellow{color:#ffd166}.red{color:#ff8585}.score{font-size:32px;font-weight:800}hr{border:0;border-top:1px solid var(--line);margin:15px 0}details{margin-top:9px}summary{font-size:13px;color:#bdc9da;cursor:pointer}#profile{display:none}.legacy{display:none}
+
 </style>
 </head>
 <body>
 
 <header>
- <h1>AI Job Finder</h1>
- <p>Find jobs that match your CV and career profile</p>
+ <div><h1>CareerPilot AI</h1><p>Your next move, made clearer.</p></div>
 </header>
 
 <main>
+
+<section class="hero"><div class="eyebrow">SMARTER JOB DISCOVERY</div><h2>Find work that fits <span>who you are.</span></h2><p>Explore opportunities, understand how your experience aligns, and take your next career step with confidence.</p></section>
 
 <div class="card">
  <h2>Upload your CV</h2>
