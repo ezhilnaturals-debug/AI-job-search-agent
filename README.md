@@ -39,6 +39,13 @@ The FastAPI service exposes GET /api/v1/search?q=...&location=...&work_mode=....
 
 A Render Blueprint is provided in render.yaml. After deploying the API, set window.JOB_SEARCH_API_BASE in config.js to its HTTPS base URL and redeploy the static site. Do not put provider secrets in browser JavaScript or commit them to Git. Provider adapters fail independently, and partial results are returned when one provider is unavailable. Greenhouse and Lever sources are read-only public posting feeds scoped to explicitly configured employer board/site identifiers; they do not provide global discovery of every employer using those ATS platforms. Keep application-submission credentials separate and server-side. Greenhouse application submission requires an employer-issued Job Board API key and a server-side proxy; Lever's programmatic apply endpoint requires the employer's Postings API key and must handle rate limits. Do not enable candidate submission until the employer has authorized this portal, the required fields/questions are modeled per job, candidate consent is captured, and abuse controls are in place. Until then, Apply Now opens the employer's hosted application page.
 
+## Additional job-board aggregation (JSearch)
+The live search API supports an optional JSearch integration through RapidAPI. JSearch aggregates publicly discoverable postings from Google for Jobs and may return publishers such as LinkedIn, Indeed and Glassdoor. This is a third-party aggregation service, not a direct LinkedIn, Indeed, Naukri or Glassdoor API; coverage depends on the aggregator and what is indexed. Naukri and other individual boards are not guaranteed to appear.
+
+To enable it, subscribe to the JSearch API on [RapidAPI](https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch), copy the RapidAPI application key, and add it to the Render service as `JSEARCH_API_KEY`. Keep the key server-side; never put it in `config.js` or browser code. JSearch has usage quotas and may have paid tiers, so check its current plan and monitor usage before enabling it for public traffic. The API returns publisher-specific application options where available; the portal displays a separate publisher link when supplied and retains Apply Now as the application destination.
+
+Direct public job search APIs are not generally available for LinkedIn, Naukri, Indeed or Glassdoor. Their presence through an aggregator is conditional and does not mean those boards have authorized a direct integration. Do not scrape authenticated pages or bypass access controls. Greenhouse and Lever remain limited to explicitly configured employer board/site identifiers.
+
 ## Run locally
 Serve the repository root with Python:
 ```bash
