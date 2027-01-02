@@ -117,6 +117,54 @@ def search_adzuna(query, location, fetcher=_request):
 
 
 
+
+def search_jsearch(query, location, fetcher=_request):
+    """Search the JSearch Google-for-Jobs aggregator (includes third-party publishers)."""
+    key = os.getenv("JSEARCH_API_KEY", "").strip()
+    if not key or not (query or location):
+        return []
+    search_query = " ".join(part for part in (query, location) if part).strip()
+    params = {"query": search_query, "page": "1", "num_pages": "1"}
+    url = "https://jsearch.p.rapidapi.com/search-v2?" + urllib.parse.urlencode(params)
+    data = fetcher(url, headers={
+        "X-RapidAPI-Key": key,
+        "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
+    })
+    if not isinstance(data, dict) or data.get("status") != "OK":
+        raise ValueError("JSearch returned an unsuccessful response")
+    payload = data.get("data") or {}
+    rows = payload.get("jobs", []) if isinstance(payload, dict) else payload
+    result = []
+    for x in rows if isinstance(rows, list) else []:
+        publisher = str(x.get("job_publisher") or "JSearch")
+        apply_url = x.get("job_apply_link") or ""
+        portal_url = ""
+        options = x.get("apply_options") or []
+        if isinstance(options, list):
+            match = next((o for o in options if isinstance(o, dict) and
+                          str(o.get("publisher", "")).casefold() == publisher.casefold() and
+                          str(o.get("apply_link", "")).startswith(("https://", "http://"))), None)
+            if match:
+                portal_url = match.get("apply_link", "")
+        if not portal_url:
+            portal_url = x.get("job_google_link") or apply_url
+        city_parts = [x.get("job_city"), x.get("job_state"), x.get("job_country")]
+        location_text = ", ".join(str(part) for part in city_parts if part) or ("Remote" if x.get("job_is_remote") else "")
+        salary = x.get("job_salary") or ""
+        if not salary and (x.get("job_min_salary") or x.get("job_max_salary")):
+            salary = " - ".join(str(x.get(k)) for k in ("job_min_salary", "job_max_salary") if x.get(k))
+            if x.get("job_salary_period"):
+                salary += " / " + str(x.get("job_salary_period"))
+        item = _job(x.get("job_title"), x.get("employer_name"), location_text,
+                    x.get("job_description"), apply_url or portal_url, publisher,
+                    salary, x.get("job_posted_at_datetime_utc") or x.get("job_posted_at"),
+                    "Remote" if x.get("job_is_remote") else "",
+                    [], x.get("job_employment_type"))
+        if item:
+            item["portal_url"] = portal_url
+            result.append(item)
+    return result
+
 def _configured_names(env_name):
     """Read comma-separated, operator-authorized ATS board/site identifiers."""
     return [value.strip() for value in os.getenv(env_name, "").split(",")
@@ -179,6 +227,7 @@ def search_jobs(query="", location="", work_mode="", fetcher=_request):
     providers = [
         ("Jobicy", lambda: search_jobicy(query, location, fetcher)),
         ("Remotive", lambda: search_remotive(query, location, fetcher)),
+        ("JSearch", lambda: search_jsearch(query, location, fetcher)),
         ("Jooble", lambda: search_jooble(query, location, fetcher)),
         ("Adzuna", lambda: search_adzuna(query, location, fetcher)),
         ("Greenhouse", lambda: search_greenhouse(query, location, fetcher)),
@@ -202,6 +251,7 @@ def search_jobs(query="", location="", work_mode="", fetcher=_request):
         jobs = [j for j in jobs if needle in (j["work_mode"] + " " + j["description"] + " " + j["location"]).casefold()]
     return {"total": len(jobs), "jobs": jobs[:100], "provider_errors": errors,
             "providers_configured": ["Jobicy", "Remotive"] +
+                (["JSearch"] if os.getenv("JSEARCH_API_KEY") else []) +
                 (["Jooble"] if os.getenv("JOOBLE_API_KEY") else []) +
                 (["Adzuna"] if os.getenv("ADZUNA_APP_ID") and os.getenv("ADZUNA_APP_KEY") else []) +
                 (["Greenhouse"] if _configured_names("GREENHOUSE_BOARD_TOKENS") else []) +
