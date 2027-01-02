@@ -2,10 +2,35 @@ import os
 import unittest
 from unittest.mock import patch
 
-from backend.app.job_search import search_greenhouse, search_lever, search_jobs
+from backend.app.job_search import search_greenhouse, search_jsearch, search_lever, search_jobs
 
 
 class AtsSourceTests(unittest.TestCase):
+    def test_jsearch_maps_publisher_and_portal_apply_links(self):
+        payload = {"status": "OK", "data": {"jobs": [{
+            "job_title": "Software Engineer", "employer_name": "Example Ltd",
+            "job_city": "Chennai", "job_state": "Tamil Nadu", "job_country": "India",
+            "job_description": "Python backend role", "job_apply_link": "https://company.example/apply/1",
+            "job_google_link": "https://www.google.com/search?q=example+job",
+            "job_publisher": "LinkedIn",
+            "apply_options": [{"publisher": "LinkedIn", "apply_link": "https://www.linkedin.com/jobs/view/123"}],
+            "job_posted_at_datetime_utc": "2027-01-01T10:00:00Z", "job_is_remote": False
+        }]}}
+        def fetcher(url, headers=None):
+            self.assertIn("/search-v2?", url)
+            self.assertEqual(headers["X-RapidAPI-Host"], "jsearch.p.rapidapi.com")
+            return payload
+        with patch.dict(os.environ, {"JSEARCH_API_KEY": "test-key"}):
+            jobs = search_jsearch("Software Engineer", "Chennai, India", fetcher)
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]["source"], "LinkedIn")
+        self.assertEqual(jobs[0]["portal_url"], "https://www.linkedin.com/jobs/view/123")
+        self.assertEqual(jobs[0]["url"], "https://company.example/apply/1")
+
+    def test_jsearch_is_disabled_without_api_key(self):
+        with patch.dict(os.environ, {"JSEARCH_API_KEY": ""}):
+            self.assertEqual(search_jsearch("engineer", "India", lambda *a, **k: self.fail()), [])
+
     def test_greenhouse_maps_configured_public_board_jobs(self):
         payload = {"jobs": [{
             "id": 42, "title": "Python Engineer", "absolute_url": "https://boards.greenhouse.io/acme/jobs/42",
