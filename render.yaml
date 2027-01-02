@@ -11,6 +11,8 @@ services:
         value: https://ezhilnaturals-debug.github.io
       - key: JOOBLE_API_KEY
         sync: false
+      - key: JSEARCH_API_KEY
+        sync: false
       - key: ADZUNA_APP_ID
         sync: false
       - key: ADZUNA_APP_KEY
