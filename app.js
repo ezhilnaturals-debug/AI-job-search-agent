@@ -244,8 +244,9 @@
         (cv && analysis.matched.length ? "<p class='green small'>Skills / terms found in your CV</p>" + chips(analysis.matched, "", 24) : "<p class='note'>Upload a CV to see matched skills and potential gaps.</p>") +
         (cv && analysis.missing.length ? "<p class='yellow small'>Potential gaps to review</p>" + chips(analysis.missing, "", 24) : "") +
         "</details>" +
+        (j.portalUrl && /^https?:\\/\\//i.test(j.portalUrl) && j.portalUrl !== safeUrl ? "<a class='btn' href='" + esc(j.portalUrl) + "' target='_blank' rel='noopener noreferrer'>View on " + esc(j.source || "job portal") + " \\u2197</a>" : "") +
         "<a class='btn' href='" + esc(safeUrl) + "' target='_blank' rel='noopener noreferrer' aria-label='Apply now at " + esc(j.company || "the employer") + "'>Apply Now \\u2197</a>" +
-        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". You will continue to the original employer or job-provider application page to submit your application.</p></article>";
+        "<p class='note'>Source: " + esc(j.source || "Job provider") + ". Apply Now opens the available application destination.</p></article>";
     }).join("");
     if (list.length > shown) html += "<button class='secondary' id='more'>Show more (" + (list.length - shown) + " left)</button>";
     box.innerHTML = html;
@@ -296,7 +297,7 @@
           var analysis = cv ? Matcher.analyze(j.title, description, cv) : {matched:[], missing:[], termScore:0};
           return {
             title:j.title, company:j.company || "", location:j.location || "", date:j.date || "",
-            url:j.url, source:j.source || "Live provider", tags:Array.isArray(j.tags)?j.tags:[],
+            url:j.url, portalUrl:j.portal_url || j.url, source:j.source || "Live provider", tags:Array.isArray(j.tags)?j.tags:[],
             salary:j.salary || "", employmentType:j.employment_type || "", seniority:"",
             workMode:j.work_mode || "", jobId:"", text:description, req:Matcher.requiredYears(description),
             a:analysis, score:cv?Matcher.combine(analysis.termScore,myYears(),Matcher.requiredYears(description)):0
